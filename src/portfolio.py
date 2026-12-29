@@ -41,6 +41,13 @@ WEB = (
     "workspace.mjs",
 )
 LICENSES = ("LICENSE", "src/GEIST-LICENSE.txt", "src/LUCIDE-LICENSE.txt")
+MEDIA = {
+    "examples/demo-preview.png": "54b7ff32ee7e1944a688089e5b2c182959c20a590c915d5f5d24ef46823e2bb2",
+    "examples/finance.png": "c1a7e5be588d4e73ef47df4d5f23f2ef94ce07fefb0900e71f361bcd984ab7c1",
+    "examples/peer-map.png": "14409b7731def1e2d5637c3028ef8085594b41db3f46ea3a787c9f938b2d1fb4",
+    "examples/study.png": "afce26ab51c24dd3d585fdfc2afd175d3806ea7540164fd8cbabd95481379aaa",
+    "examples/walkthrough.mp4": "8d2b6700c1b7aa279063fcc1837d9d522a1c02703889b1bb21dfd90e1900ec39",
+}
 SOURCES = (
     "README.md",
     ".gitignore",
@@ -62,8 +69,8 @@ SOURCES = (
     "FINANCE.md",
     "tools/boundaries.py",
     "src/assets.py",
-    "examples/demo-preview.png",
-    "examples/peer-map.png",
+    *MEDIA,
+    "tests/record-demo.cjs",
     "src/catalog.py",
     "src/demo.py",
     "src/model.py",
@@ -167,18 +174,11 @@ def _sources():
         files[name] = path.read_bytes()
     for name in DISCLOSURES:
         reviewed(name, files["research/" + name])
-    # only reviewed screenshots of the fictional page may be packaged.
-    previews = {
-        "examples/demo-preview.png": "b91bce640023a901e55caca61d4f7ee213670eb3e2fc35c90132ab61ae2cd10a",
-        "examples/peer-map.png": "0e2d05d7ba54886cd0c3bd4f75463345cf17b8259883948aebb3f35f193f6d3d",
-    }
-    for name, digest in previews.items():
+    for name, digest in MEDIA.items():
         if sha256(files[name]).hexdigest() != digest:
-            raise ValueError("Preview differs from the reviewed synthetic screenshot.")
-    clean, count = re.subn(rb"(?m)^CASES = .*?$", b"CASES = ()", files["src/model.py"])
-    if count != 1:
-        raise ValueError("Cannot isolate the demonstration from the study cases.")
-    files["src/model.py"] = clean
+            raise ValueError(f"Unreviewed media at {name}")
+    if CASES or b"CASES = ()" not in files["src/model.py"].splitlines():
+        raise ValueError("Cannot package private study cases.")
     return files
 
 
@@ -252,7 +252,7 @@ def build(output=None):
     archive = BytesIO()
     with ZipFile(archive, "w") as package:
         for name, content in files.items():
-            if any(key.encode() in content for key in CASES) or re.search(
+            if re.search(
                 rb"\b(?:US-\d{2,}|UK-[A-Z]\d{4,}[A-Z]+)\b", content
             ):
                 raise ValueError(f"Study identifier found in {name}")

@@ -15,7 +15,7 @@ npm install --no-save --no-package-lock esbuild@0.28.1
 python3 -B -m src.portfolio
 ```
 
-open [the offline investigation](portfolio/Suntrace.html) after building. start with july at copper finch, then compare the first and third sites. one has a persistent shortfall and the other needs its zero readings checked first.
+open [the offline investigation](Suntrace.html) after building. start with july at copper finch, then compare the first and third sites. one has a persistent shortfall and the other needs its zero readings checked first.
 
 ## licence
 

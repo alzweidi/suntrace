@@ -1,4 +1,4 @@
-"""build a public svg basemap from three pinned natural earth files. see basemap.md."""
+"""build a public svg basemap from three pinned natural earth files. see the basemap notes."""
 
 from collections import defaultdict
 from hashlib import sha256
