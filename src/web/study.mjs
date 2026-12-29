@@ -19,11 +19,18 @@ function slope(s) {
     const pos = top
       ? Math.min(y(item[rate]), (y(item[rate]) + y(other[rate])) / 2 - 27)
       : Math.max(y(item[rate]), (y(item[rate]) + y(other[rate])) / 2 + 27)
-    return `<g transform="translate(${i ? 452 : 138} ${pos})" text-anchor="${i ? 'start' : 'end'}"><text class="sl-rate">${country} ${pct(item[rate])}</text><text class="sl-n" y="23">${item.priority} / ${item[n]}</text></g>`
+    const link =
+      Math.abs(pos - y(item[rate])) > 6
+        ? `<path stroke="currentColor" opacity="0.6" d="M${i ? 440 : 150} ${y(item[rate])}L${i ? 450 : 140} ${pos - 4}"/>`
+        : ''
+    return (
+      link +
+      `<g transform="translate(${i ? 452 : 138} ${pos})" text-anchor="${i ? 'start' : 'end'}"><text class="sl-rate">${country} ${pct(item[rate])}</text><text class="sl-n" y="23">${item.priority} / ${item[n]}</text></g>`
+    )
   }
   return `<div class="slope">
  <div><span>All eligible</span><span>Both peer tests available</span></div>
- <svg role="img" aria-label="Priority rates by denominator. US ${pct(s.US.allPct)} to ${pct(s.US.supportedPct)}. UK ${pct(s.UK.allPct)} to ${pct(s.UK.supportedPct)}." viewBox="0 0 590 232">
+ <svg role="img" aria-label="Priority rates by denominator. US ${pct(s.US.allPct)} to ${pct(s.US.supportedPct)}. UK ${pct(s.UK.allPct)} to ${pct(s.UK.supportedPct)}." viewBox="0 -24 590 256">
  <path d="M157 10v190M433 10v190" stroke="#d6dfe5" stroke-width="2"/>
  ${['US', 'UK']
    .map(
@@ -34,166 +41,162 @@ function slope(s) {
    .join('')}
  </svg><div><span>${pp(s.allDelta)}</span><span>${pp(s.supportedDelta)}</span></div></div>`
 }
-function followup(rehearsal, status, audit) {
-  const m = rehearsal.markets
-  const groups = [
-    ['priority', 'Priority'],
-    ['sunlight', 'Sunlight rank'],
-    ['calendar', 'Calendar rank'],
-    ['controls', 'Controls'],
-    ['all', 'Entire cohort'],
-  ]
-  const score = (g) => `${g.positive} / ${g.selected} · ${g.unknown} unknown`
-  const ok = status?.integrity
-  return `<div class="study-stats">
- <section class="card study-card"><div class="kicker">Historical replay · 2025 to 2026</div>
- <h2>Did the signal repeat?</h2>
- <p>Use the same number of reviews per ranking. Count repeat signals out of all picks, keeping missing outcomes visible.</p>
- ${grid(
-   ['Selection', 'US', 'UK'],
-   groups.map(([k, label]) => [label, score(m.US[k]), score(m.UK[k])]),
- )}
- <p>The two simple rules chose the same sites in each market. They found one more US repeat. Each shared ${m.UK.differences.calendar.overlap} UK picks with the priority list. These years were already known.</p>
- <details id="replay-check"><summary>What changes if output must stay positive?</summary>
- <p>Exploratory test · Keep every original slot. Count only repeat signals with positive readings in every target month.</p>
- ${grid(
-   ['Selection', 'US repeats', 'UK repeats'],
-   groups.slice(0, 3).map(([k, label]) => [
-     label,
-     ...['US', 'UK'].map((c) => {
-       const g = audit.markets[c][k]
-       return g.strict + ' / ' + g.selected
-     }),
-   ]),
- )}
- <p>Every simple US repeat included a zero. Screening out flagged records before ranking by sunlight gives ${audit.markets.US.flagFree.sunlight.repeats} US repeats under the original outcome. This comparison cannot identify equipment faults.</p>
- <p>Timing matters too. ${audit.timing.lateRego} UK sites had REGO records issued after the end of the screening year, including neighbours of ${audit.timing.priorityUsingLatePeers} priority cases. This is a retrospective exercise.</p></details></section>
- <section class="card study-card" id="prospective"><div class="kicker">Prospective test · Jan–Aug 2027</div>
- <h2>${ok ? (status.revision ? 'Outcomes on file' : 'Waiting for new observations') : 'Registration unavailable'}</h2>
- ${
-   ok
-     ? `<p>The local lock fixes ${status.cohort} sites and ${status.priority} priority picks. Compare them with two simpler rankings and ${status.controls} controls. Score repeat signals separately from independently audited faults.</p>
- ${grid(
-   ['Cohort', 'Eligible', 'Priority', 'Controls'],
-   ['US', 'UK'].map((c) => {
-     const r = status.markets[c]
-     return [c, r.cohort, r.priority, r.controls]
-   }),
- )}
- <p>${status.usable} usable · ${status.unknown} unknown · ${status.audited} with completed fault reviews. The first evidence cutoff is 31 December 2027.</p>
- <details><summary>Inspect local registration</summary><p>Protocol ${esc(status.version)} · ${esc(status.frozenAt)} · revision ${status.revision}. This local checksum has no external timestamp. Restart the app after scoring.</p><code>${esc(status.sha256)}</code></details>`
-     : '<p>Check the prospective protocol and registration files before using this evaluation.</p>'
- }
- </section></div>`
+
+function downloadPaper() {
+  const file = atob($('#paper').content.textContent)
+  const bytes = Uint8Array.from(file, (ch) => ch.charCodeAt(0))
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+  link.download = 'Suntrace-paper.pdf'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
-function renderStudy(data, status, review) {
-  const root = $('#research')
-  const years = data.years
-  const standard = years.at(-1)
-  const rules = standard.robustness
-  const primary = (r) =>
-    r.minimum === standard.minimum &&
-    r.nearKm === standard.nearKm &&
-    r.farKm === standard.farKm &&
-    r.matching === standard.matching
-  const choices = [
-    ['base', 'Original · 5 peers · 75/100 km'],
-    ...rules.flatMap((r, i) =>
-      primary(r)
-        ? []
-        : [
-            [
-              String(i),
-              `${r.matching === 'distance' ? 'Distance only · ' : ''}${r.minimum} peers · ${r.nearKm}/${r.farKm} km`,
-            ],
-          ],
-    ),
+function ruleCode(q) {
+  if (q.matching === 'distance') return 'distance'
+  if (q.nearKm === 75) return q.minimum === 5 ? 'base' : String(q.minimum)
+  return `${q.minimum}-${q.nearKm}`
+}
+function coverage(g, c) {
+  return `<div class="access-item"><div><b>${c}</b><span>${g.supported} of ${g.eligible}</span><strong>${pct(g.coveragePct)}</strong></div>
+ <div class="access-track"><i style="width:${g.coveragePct}%"></i></div></div>`
+}
+function outcomes(r, c) {
+  const p = r.priority,
+    s = r.sunlight
+  return [
+    c,
+    `${p.repeats} / ${p.selected}`,
+    `${s.repeats} / ${s.selected}`,
+    `${p.unknown} / ${s.unknown}`,
   ]
-  root.innerHTML = `<section class="card study-card"><div class="study-head"><div><div class="kicker">Geographic selection</div><h2>Who gets a fair comparison?</h2></div>
- <div class="study-tools"><select aria-label="Year of study" id="study-year">${options(
-   years.map((y) => [y.year, y.year]),
-   standard.year,
+}
+function renderStudy(data) {
+  const root = $('#study'),
+    latest = data.years.at(-1)
+  const variants = latest.robustness.map((q) => {
+    const id = ruleCode(q)
+    return [
+      id,
+      `${id === 'base' ? 'Original · ' : id === 'distance' ? 'Distance only · ' : ''}${q.minimum} peers · ${q.nearKm}/${q.farKm} km`,
+    ]
+  })
+  const base = variants.splice(
+    variants.findIndex(([k]) => k === 'base'),
+    1,
+  )[0]
+  const audit = data.replay
+  root.innerHTML = `<div class="section-heading research-lead">
+ <div><h1>Who gets a solar performance review?</h1>
+ <p id="study-subtitle"></p></div>
+ <button class="btn" id="study-paper">Download paper · PDF <span aria-hidden="true">↓</span></button></div>
+ <section class="study-card card">
+ <div class="study-head">
+ <h2>Priority share by comparison group</h2>
+ <div class="study-tools"><select id="study-year" aria-label="Year">${options(
+   data.years.map((y) => [y.year, y.year]),
+   latest.year,
  )}</select>
- <select aria-label="Rule for local peers" id="study-rule">${options(choices, 'base')}</select>
+ <select id="study-rule" aria-label="Minimum neighbours and search radii">${options([base, ...variants], 'base')}</select>
  <button class="link" id="study-reset">Reset</button></div></div>
- <div id="study-reading"></div><details id="study-influence"><summary>Check robustness under the original rule</summary><div></div></details></section>
- ${followup(data.rehearsal, status, data.audit)}`
+ <div id="study-reading" aria-live="polite"></div>
+ <details id="study-funnel"><summary>Follow the screening decisions</summary><div></div></details>
+ <details id="study-sensitivity"><summary>How stable is the result?</summary><div></div></details>
+ </section>
+ <section class="card study-card historical"><h2>Which ranking found more repeat shortfalls?</h2>
+ <p><strong>Original 2025 selection.</strong> The calendar and sunlight rankings picked the same sites. Each ranking received the same number of reviews within a market. Unknown outcomes keep their slots.</p>
+ <p>A repeat means another shortfall in January–August 2026 of at least 20% overall and at least 15% in six or more months. We kept the 2022–24 sunlight baseline fixed.</p>
+ ${grid(['Repeat signals', 'Priority picks', 'Simple ranking', 'Unknowns, priority / simple'], [outcomes(audit.US, 'US'), outcomes(audit.UK, 'UK')])}
+ <p>All three US repeats from the simple ranking included a zero. Requiring positive readings throughout changes the comparison to two repeats for priority and none for the simple ranking. That extra condition was chosen after seeing the results. Zeros can reflect genuine outages.</p>
+ <p>Ten UK picks overlapped. ${data.timing.priorityUsingLatePeers} of eleven UK priority cases used at least one neighbour with a certificate issued after 2025. The historical replay cannot establish what was knowable at year-end.</p>
+ </section>
+ <p class="study-provenance">US EIA net generation · Ofgem REGO-certified output · NASA POWER sunlight and temperature. The study uses anonymous counts. The site examples elsewhere in this demo are fictional. Run <code>python3 -B research/reproduce.py</code> in the source folder to check the aggregate calculations.</p>`
   function show() {
-    const year = years.find((y) => y.year === Number($('#study-year').value))
-    const s = year.robustness[$('#study-rule').value] ?? year
-    const { US: u, UK: k } = s
-    const rate = (r) => `${r.priority} / ${r.eligible} (${pct(r.allPct)})`
-    $('#study-reading').innerHTML = `<div class="study-rates">
- <div>${slope(s)}<p class="caption">Priority share · Difference in percentage points, US minus UK. Each line keeps its numerator fixed.</p></div>
- <div class="interpret"><h3>${s.reversal ? 'The ranking flips when the denominator changes.' : 'This rule does not reproduce the reversal.'}</h3>
- <p>Only ${pct(u.coveragePct)} of US sites have enough peers at both distances, against ${pct(k.coveragePct)} in the UK. The full cohort measures screening yield. The restricted group measures yield where comparison is possible.</p>
- <p>${u.missing} US and ${k.missing} UK cases lack a decisive peer result. If all unresolved US cases passed, the US rate could reach ${pct(u.highPct)}, ${u.highPct < k.lowPct ? 'still below' : 'at or above'} the UK minimum of ${pct(k.lowPct)}.</p>
- <p>These rates describe a review process. Neither measures fault prevalence.</p></div></div>
+    const y = data.years.find((t) => t.year === Number($('#study-year').value))
+    const id = $('#study-rule').value
+    const idx = y.robustness.findIndex((q) => ruleCode(q) === id)
+    const r = y.robustness[idx],
+      u = r.US,
+      k = r.UK
+    const a = $('#study-reading')
+    a.dataset.index = idx
+    a.dataset.reversal = r.reversal
+    $('#study-subtitle').textContent =
+      `January–August ${y.year} · ${u.eligible + k.eligible} eligible sites · US and UK`
+    const high = u.highPct,
+      low = k.lowPct
+    const original = id === 'base'
+    const lead = r.reversal ? 'The ranking flips.' : 'The UK leads in both groups.'
+    const intro = r.reversal
+      ? 'The UK has more priority cases per eligible site. Restrict the comparison to sites with enough neighbours, and the US share is higher.'
+      : 'This rule leaves the UK share higher even among sites with enough neighbours. The original reversal depends on the rule.'
+    const missing = u.missing + k.missing
+    const tested = u.preSupported + k.preSupported
+    const rejected = u.failed + k.failed
+    const all = u.prePeer + k.prePeer
+    a.innerHTML = `<div class="study-rates">
+ <div>${slope(r)}
+ <p class="caption">Difference in percentage points, US minus UK. The lines connect two ways of counting the same ${u.priority + k.priority} priorities.</p></div>
+ <div class="interpret"><h3>${lead}</h3>
+ <p>${intro}</p>
+ <div class="access-lines"><h4>Eligible sites with both comparisons</h4>${coverage(u, 'US')}${coverage(k, 'UK')}</div>
+ <p class="caption">${r.matching === 'distance' ? 'Only distance applies within each market.' : 'US neighbours must share mounting type and balancing authority. UK neighbours must share a constituent nation.'}</p></div></div>
+ <div id="bound-text"><b>What if every unresolved US case passed?</b>
+ <span>${u.missing ? `That would give the US ${u.priority + u.missing} priorities out of ${u.eligible}` : 'Every US case already has a decision'}, or <strong>${pct(high)}</strong>. That is ${high < low ? 'still below' : 'at least as high as'} the UK minimum of <strong>${pct(low)}</strong>. These are review rates. A fault requires independent evidence.</span></div>`
+    $('#study-funnel div').innerHTML =
+      `<p>${all} cases reached the peer checks. ${tested} had both comparisons. Across all candidates, ${u.priority + k.priority} passed, ${rejected} failed and ${missing} remained unresolved. One failure is decisive even when the other test is unavailable.</p>
  ${grid(
    ['Screening stage', 'US', 'UK'],
    [
      ['Eligible sites', u.eligible, k.eligible],
-     ['Both peer tests available', u.supported, k.supported],
      ['Initial signals', u.signals, k.signals],
-     ['After reporting & temperature checks', u.prePeer, k.prePeer],
+     ['After reporting and temperature checks', u.prePeer, k.prePeer],
      ['Known peer failure', u.failed, k.failed],
-     ['Unresolved peer result', u.missing, k.missing],
-     ['Priority / eligible', rate(u), rate(k)],
-     ['Possible priority share', ...[u, k].map((r) => pct(r.lowPct) + ' – ' + pct(r.highPct))],
+     ['Unresolved peer test', u.missing, k.missing],
+     ['Priority cases', u.priority, k.priority],
+     [
+       'Possible shares, all eligible',
+       ...[u, k].map((t) => pct(t.lowPct) + ' – ' + pct(t.highPct)),
+     ],
    ],
  )}
- <p class="caption">A failed test is decisive even if the other comparison is missing. Bounds let every unresolved result fail or pass. Matching uses US mounting and balancing area, or UK nation. Distance only removes those restrictions.</p>`
-    if (s === standard) {
-      const links = document.createElement('div')
-      links.className = 'study-tools track-options'
-      links.innerHTML =
-        '<button class="btn" id="review-priority">Review ' +
-        (u.priority + k.priority) +
-        ' priorities</button><button class="btn" id="review-unresolved">Inspect ' +
-        (u.missing + k.missing) +
-        ' unresolved cases</button>'
-      $('#study-reading').append(links)
-      $('#review-priority').onclick = () => review('priority')
-      $('#review-unresolved').onclick = () => review('unresolved')
-    }
-    const [us, uk] = data.access.filter((a) => a.year === year.year)
-    const b = year.bootstrap,
-      l = year.influence,
-      o = data.overlap
-    $('#study-influence div').innerHTML = `<h3>How much does matching cost?</h3>
-    <p>Start with at least five eligible neighbours within 75 km and more than 0.5 km away. Add each matching rule to that same pool.</p>
-    ${grid(
-      ['Access to neighbours', 'US', 'UK'],
-      [
-        ['Distance alone', us.distance, uk.distance],
-        ['Plus balancing authority', us.ba, '—'],
-        ['Plus mounting type', us.mounting, '—'],
-        ['All matching rules', us.matched, uk.matched],
-      ],
-    )}
-    <p>${us.eligible - us.distance} US sites lack enough neighbours by distance alone. Matching reduces support by another ${us.distance - us.matched}. Of ${us.unsupportedCandidates} US candidates without full support after the earlier checks, ${us.sparseCandidates} lack enough neighbours even without matching. The UK requires the same constituent nation.</p>
-    <p>Original rule, ${year.year} · 5 peers at 75 and 100 km. The ranking flips in ${year.robustness.filter((q) => q.reversal).length} of ${year.robustness.length} rule choices. Each deletion drops one weather cell in one country.</p>
+ <p>Each bound keeps the eligible sites and known decisions fixed. Count all unresolved cases as failures for the lower endpoint and passes for the upper endpoint.</p>`
+    const [us, uk] = data.access.filter((s) => s.year === y.year)
+    const l = y.influence,
+      b = y.bootstrap
+    $('#study-sensitivity div').innerHTML =
+      `<p>Original rule for ${y.year} · At least five neighbours at both 75 and 100 km. The ranking reverses under ${y.robustness.filter((t) => t.reversal).length} of the ten choices in the menu. ${original ? 'Try three neighbours at the same distances.' : 'Reset to see the original rule.'}</p>
  ${grid(
-   ['Sensitivity', 'Reversals', 'Eligible difference', 'Restricted difference'],
+   ['Access at 75 km', 'US', 'UK'],
    [
-     [l.frozen, 'Fixed peers'],
-     [l.reselected, 'Reselect peers'],
+     ['Distance only', us.distance, uk.distance],
+     ['Distance and balancing authority', us.ba, '—'],
+     ['Distance and mounting type', us.mounting, '—'],
+     ['All matching rules', us.matched, uk.matched],
+   ],
+ )}
+ <p>${us.eligible - us.distance} US sites have too few neighbours before matching. Matching removes another ${us.distance - us.matched}. Of ${us.unsupportedCandidates} US candidates without full peer coverage, ${us.sparseCandidates} are too isolated even without matching.</p>
+ ${grid(
+   ['Original rule', 'Reversals', 'All eligible', 'Both comparisons'],
+   [
+     [l.frozen, 'Drop a cell, fixed peers'],
+     [l.reselected, 'Drop a cell, replace peers'],
      [b, 'Resample cells'],
-   ].map(([r, name]) => [
-     name,
-     r.reversals + ' / ' + r.valid,
-     interval(r.allDelta),
-     interval(r.supportedDelta),
+   ].map(([s, n]) => [
+     n,
+     fmt(s.reversals) + ' / ' + fmt(s.valid),
+     interval(s.allDelta),
+     interval(s.supportedDelta),
    ]),
  )}
- <p>Deletion ranges show extremes. Resampling shows the middle 95% of ${fmt(b.draws)} draws with peer links fixed. These are descriptive stress tests. Years overlap by ${o.US.eligibleBoth} US and ${o.UK.eligibleBoth} UK sites. UK certificates and US generation also differ in scope.</p>`
+ <p>Delete one weather cell at a time and report the smallest and largest differences. Resampling changes the weight of many cells at once, keeping peer sets fixed. Its ranges show the middle 95% of the draws. They measure sensitivity, without a confidence guarantee. The two years share ${data.overlap.US.eligibleBoth} US and ${data.overlap.UK.eligibleBoth} UK sites.</p>`
   }
   $('#study-year').onchange = $('#study-rule').onchange = show
   $('#study-reset').onclick = () => {
-    $('#study-year').value = standard.year
+    $('#study-year').value = latest.year
     $('#study-rule').value = 'base'
     show()
   }
+  $('#study-paper').onclick = downloadPaper
   show()
 }
 export { renderStudy, grid }

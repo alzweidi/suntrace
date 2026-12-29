@@ -1,10 +1,11 @@
 import { $, esc, request, demo } from './common.mjs'
 import { renderValidation } from './validation.mjs'
+import { renderStudy } from './study.mjs'
 import { createInvestment } from './investment.mjs'
 import { createQueue } from './queue.mjs'
 import { createExplorer } from './explore.mjs'
 function workspace({ featured, masked, setSite, maskChanged }) {
-  const views = ['investigation', 'map', 'queue', 'validation', 'finance']
+  const views = ['investigation', 'study', 'map', 'queue', 'validation', 'finance']
   let items = null,
     validation = null,
     logs = {},
@@ -44,6 +45,9 @@ function workspace({ featured, masked, setSite, maskChanged }) {
   }
   function reveal(view) {
     resetFeedback()
+    $('#sample-banner').hidden = view === 'study'
+    $('#real-banner').hidden = view !== 'study'
+    $('.privacy').textContent = view === 'study' ? 'Real aggregates' : 'Fictional data'
     for (const name of views) {
       $('#' + name).hidden = name !== view
       const tab = $('#to-' + name)
@@ -54,6 +58,11 @@ function workspace({ featured, masked, setSite, maskChanged }) {
   }
   async function visit(view, target = null) {
     const id = ++transition
+    if (view === 'study') {
+      if (!$('#study-year')) renderStudy(demo.study)
+      reveal(view)
+      return
+    }
     if (view === 'investigation') {
       reveal(view)
       return
@@ -124,7 +133,7 @@ function workspace({ featured, masked, setSite, maskChanged }) {
       } else {
         validation ??= await request('/metrics.json')
         if (id !== transition) return
-        renderValidation(validation, (track) => visit('queue', track))
+        renderValidation(validation)
       }
       reveal(view)
     } catch (e) {
@@ -155,7 +164,7 @@ function workspace({ featured, masked, setSite, maskChanged }) {
     if (!$('#map').hidden || location.hash === '#map') visit('map')
   }
   window.addEventListener('hashchange', () => {
-    if (['#finance', '#validation'].includes(location.hash)) {
+    if (['#study', '#finance', '#validation'].includes(location.hash)) {
       const view = location.hash.slice(1)
       if ($('dialog').open) $('dialog').close()
       // following a link within the active page must not undo the privacy switch.
@@ -175,9 +184,9 @@ function workspace({ featured, masked, setSite, maskChanged }) {
   }
   for (const name of views) $('#to-' + name).onclick = () => visit(name)
   if (demo) {
-    $('#demo-banner').hidden = false
-    $('.privacy').textContent = 'Synthetic data'
-    $('footer span').textContent = 'Fictional portfolio demonstration'
+    $('#start-study').onclick = () => visit('study')
+    $('#back-example').onclick = () => visit('investigation')
+    $('.privacy').textContent = 'Fictional data'
     $('#mask').hidden = true
   }
   return {

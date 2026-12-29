@@ -515,3 +515,244 @@
   margin: 18px 0 0;
   gap: 12px;
 }
+
+#demo-banner {
+  padding: 0;
+}
+.banner-line {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+}
+.banner-line button {
+  color: white;
+  font-size: 13px;
+  border-left: 1px solid #627f94;
+  padding-left: 15px;
+}
+.banner-line button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.banner-line button span {
+  color: #ffbf84;
+  font-size: 17px;
+}
+.banner-line button:focus-visible {
+  outline-color: #ffbf84;
+}
+#sample-banner > span,
+#real-banner > span {
+  font-size: 13px;
+  color: #dfebf2;
+  font-weight: 450;
+}
+#study .study-tools select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  height: 37px;
+}
+#study .interpret h3 {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+#study .study-rates {
+  gap: 4%;
+  margin-bottom: 24px;
+}
+#study .slope svg {
+  margin: 6px 0 2px;
+}
+#study .slope > div:last-child {
+  color: var(--muted);
+}
+#study .slope + .caption {
+  margin: 6px 0 0;
+}
+#study h4 {
+  font-size: 13px;
+  font-weight: 610;
+  margin: 0 0 9px;
+}
+#study .study-head {
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--line);
+}
+.access-lines {
+  margin: 18px 0 11px;
+}
+.access-item {
+  margin-top: 9px;
+}
+.access-item > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+}
+.access-item b {
+  color: #155ab9;
+}
+.access-item span {
+  color: var(--muted);
+}
+.access-item strong {
+  margin-left: auto;
+  font-weight: 610;
+}
+.access-track {
+  height: 6px;
+  border-radius: 2px;
+  background: #e9eef1;
+  margin-top: 4px;
+}
+.access-track i {
+  display: block;
+  height: 100%;
+  background: #296bc4;
+  border-radius: 2px;
+}
+.access-item:last-child b {
+  color: #a74c14;
+}
+.access-item:last-child i {
+  background: #c55c20;
+}
+#bound-text {
+  line-height: 1.55;
+  display: grid;
+  gap: 4px;
+  border-left: 3px solid #d56932;
+  background: #fdf6ee;
+  padding: 15px 19px;
+  color: #593820;
+}
+#bound-text b {
+  font-weight: 640;
+}
+#study .historical {
+  margin-top: 20px;
+}
+.study-provenance {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+  margin-top: 20px;
+}
+.study-provenance code {
+  overflow-wrap: anywhere;
+}
+.licence-copy {
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+footer.wrap {
+  gap: 15px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+footer #sources {
+  margin-left: auto;
+}
+#study-paper {
+  white-space: nowrap;
+}
+@media (max-width: 1010px) {
+  .view-tabs {
+    gap: 16px;
+  }
+}
+@media (max-width: 935px) {
+  #study .study-rates {
+    gap: 18px;
+  }
+  #study .slope + .caption {
+    max-width: 560px;
+    margin: 8px auto;
+  }
+  .research-lead h1 {
+    font-size: 28px;
+  }
+}
+@media (max-width: 760px) {
+  .research-lead {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .view-tabs {
+    justify-content: space-between;
+    gap: 0;
+  }
+  #study .study-tools {
+    width: 100%;
+  }
+  #study-rule {
+    flex: 1;
+  }
+}
+@media (max-width: 605px) {
+  #to-queue span {
+    display: none;
+  }
+  .view-tabs button {
+    font-size: clamp(11px, 3.03vw, 13px);
+  }
+  #sample-banner > span,
+  #real-banner > span,
+  .banner-line button {
+    font-size: 12px;
+  }
+  .banner-line {
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding: 5px 0 6px;
+  }
+  .banner-line button {
+    border: 0;
+    padding: 0;
+    min-height: 28px;
+  }
+  #study .study-tools select {
+    font-size: 13px;
+  }
+  .research-lead h1 {
+    font-size: 25px;
+    line-height: 1.2;
+  }
+  footer.wrap {
+    gap: 10px;
+  }
+  footer.wrap span {
+    width: 100%;
+  }
+  footer #sources {
+    margin-left: 0;
+  }
+  footer.wrap button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 430px) {
+  #study #study-rule {
+    width: 100%;
+    flex: auto;
+    order: 3;
+  }
+  #study-reset {
+    margin-left: auto;
+  }
+  .banner-line {
+    flex-direction: column;
+  }
+  .view-tabs button {
+    font-size: clamp(10.5px, 3.15vw, 13px);
+  }
+}

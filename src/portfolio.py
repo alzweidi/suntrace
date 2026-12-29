@@ -1,4 +1,4 @@
-"""build the offline fictional walkthrough and the exact source used to make it."""
+"""bundle the aggregate study, fictional investigations and their source files."""
 
 from base64 import b64encode
 from html import escape
@@ -43,6 +43,21 @@ WEB = (
 LICENSES = ("LICENSE", "src/GEIST-LICENSE.txt", "src/LUCIDE-LICENSE.txt")
 SOURCES = (
     "README.md",
+    ".gitignore",
+    ".gitattributes",
+    "src/access.py",
+    "src/selection.py",
+    "tests/test_verify.py",
+    "tests/test_selection.py",
+    "tests/test_release.py",
+    "tests/study.cjs",
+    "research/paper.py",
+    "research/verify.py",
+    "research/reproduce.py",
+    "research/AUDIT.md",
+    "research/Suntrace-paper.pdf",
+    "research/evidence.json",
+    "research/supplement.json",
     "BASEMAP.md",
     "FINANCE.md",
     "tools/boundaries.py",
@@ -68,14 +83,41 @@ POLICY = (
 
 
 def esbuild():
-    for base in (ROOT, ROOT / "private/build-tools"):
-        path = base / "node_modules/.bin/esbuild"
-        if path.is_file():
-            return path
+    path = ROOT / "node_modules/.bin/esbuild"
+    if path.is_file():
+        return path
     installed = shutil.which("esbuild")
     if installed:
         return Path(installed).resolve()
     raise FileNotFoundError("Install esbuild 0.28.1 locally to build the offline page.")
+
+
+DISCLOSURES = {
+    "evidence.json": "6263dc93ba252df2de2ae5672ea105bf95c83d193a870756ebcec57d638a118c",
+    "supplement.json": "b394dd7cf5fefeba19c1bf90fe8e083eaeea1bfafd6b243685517a6f401670f7",
+    "Suntrace-paper.pdf": "8f7ff1f6a2b60da896e57f339c2d9e39dfb623268a287af95cf15ede5310d48c",
+}
+
+
+def reviewed(name, data):
+    if sha256(data).hexdigest() != DISCLOSURES[name]:
+        raise ValueError("Unreviewed disclosure. Verify the study before packaging.")
+    return data
+
+
+def aggregate_study():
+    # the browser only needs cohort totals. cell-level counts stay in the audit.
+    def load(name):
+        return json.loads(reviewed(name, (ROOT / "research" / name).read_bytes()))
+
+    data = load("evidence.json")
+    extra = load("supplement.json")
+    for year in data["years"]:
+        for market in ("US", "UK"):
+            for key in ("cellCounts", "reselectionChanges"):
+                del year[market][key]
+    return dict(years=data["years"], overlap=data["overlap"], access=extra["access"],
+                replay=extra["audit"]["markets"], timing=extra["audit"]["timing"])
 
 
 def _payload():
@@ -84,7 +126,7 @@ def _payload():
     sites = {r["key"]: demo.detail(r["key"]) for r in queue}
     if report.get("synthetic") is not True or metrics.get("synthetic") is not True:
         raise ValueError("Only simulated reports can be packaged.")
-    # live market context and study outputs have no place in the fictional package.
+    # keep real market prices and study outputs out of the simulated validation tables.
     if set(metrics) != {"validation", "breakdown", "thresholds", "synthetic"}:
         raise ValueError("Only the simulated validation tables can be packaged.")
     names = {
@@ -110,7 +152,8 @@ def _payload():
     }
     if expected.keys() != sites.keys() or locations != dict(points=expected, audit=None):
         raise ValueError("Only the fictional map coordinates may be packaged.")
-    data = dict(report=report, queue=queue, sites=sites, metrics=metrics, locations=locations)
+    data = dict(report=report, queue=queue, sites=sites, metrics=metrics,
+                locations=locations, study=aggregate_study())
     return json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
 
 
@@ -122,6 +165,8 @@ def _sources():
         if path.resolve() != path:
             raise ValueError(f"Refusing a linked source file at {name}")
         files[name] = path.read_bytes()
+    for name in DISCLOSURES:
+        reviewed(name, files["research/" + name])
     # only reviewed screenshots of the fictional page may be packaged.
     previews = {
         "examples/demo-preview.png": "b91bce640023a901e55caca61d4f7ee213670eb3e2fc35c90132ab61ae2cd10a",
@@ -185,7 +230,9 @@ def _page(files, payload):
         page = page.replace(f'<link rel="stylesheet" href="{name}" />', f"<style>{css}</style>")
 
     notices = escape("\n".join(files[path].decode() for path in LICENSES))
-    page = page.replace("<body>", f"<body><template>{notices}</template>")
+    paper = b64encode(files["research/Suntrace-paper.pdf"]).decode("ascii")
+    page = page.replace("<body>", f'<body><template id="terms">{notices}</template>'
+                        f'<template id="paper">{paper}</template>')
     script = f"globalThis.suntraceDemo={payload};\n{_bundle(files)}"
     page = page.replace(
         '<script type="module" src="app.js"></script>', f'<script type="module">{script}</script>'

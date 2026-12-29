@@ -659,7 +659,7 @@ function screenBody() {
       site.months.map((m, i) => [short(i), pct(m.pct), m.pct >= 15 ? 'Yes' : 'No']),
     )}
     ${banner(`${t.count} of 8 months qualify. ${t.signal ? 'Passes' : 'Does not pass'} the initial screen. ${held() ? 'Any nonpositive month separately blocks a value scenario.' : ''}`)}
-    <h3>Priority review</h3><p>Require positive output, a complete UK certificate cross-check where applicable, and at least 20% short under both local radii and the temperature test. Required source checks and price inputs must also pass. ${site.priority ? 'This site passes each rule.' : 'This site does not clear all rules.'}</p>
+    <h3>Priority review</h3><p>Require positive output, a complete UK certificate cross-check where applicable, and at least 20% short under both local radii and the temperature test. These fictional sites have no independent source records. Changing the price leaves the screening decision unchanged. ${site.priority ? 'This site passes each rule.' : 'This site does not clear all rules.'}</p>
     ${linked('Compare the alternatives', 'review')}`
 }
 function reviewBody() {
@@ -830,6 +830,13 @@ function priceBody() {
     ${banner('Gross value excludes compensation, operating costs, subsidies, credits and penalties. Interval prices can be negative. Verify dispatch, meter boundaries, contract terms and costs before estimating any actual loss.')}`
 }
 function methodBody() {
+  if (!$('#study').hidden)
+    return `<p>Both priority rates use the same numerator. Switch the denominator from all eligible sites to those with enough neighbours at both distances.</p>
+    <h3>How the screen works</h3>
+    <p>Estimate each month from sunlight and the median output per unit of sunlight in the same month over the previous three years. An initial signal requires a gap of at least 20% overall and at least six months 15% short.</p>
+    <p>Require positive readings, UK certificate agreement where relevant, and a gap of at least 20% after a temperature adjustment. Apply each local check separately, with the same 20% threshold.</p>
+    <h3>What counts as a neighbour?</h3><p>Choose up to twelve nearest eligible sites over 0.5 km away within each radius. Match US sites on balancing authority and mounting type, UK sites on constituent nation. Distance only removes those matching rules. Scale expected output by the monthly median of the neighbours’ observed-to-expected ratios.</p>
+    <p>If one test fails, the case cannot pass. If a test is unavailable and no test fails, the case remains unresolved. The full comparison gives each unresolved case a fail, then a pass, to show the limits.</p>${linked('Sources & limitations', 'sources')}`
   const cohort = Object.values(data.current)
   return `${demo ? banner('All results below use fictional records.') : ''}<p>From ${fmt(cohort.reduce((n, r) => n + r.sites, 0))} eligible reporting sites, ${cohort.reduce((n, r) => n + r.signals, 0)} passed the persistence screen and ${data.priority} remained priorities. These cases were selected after screening. The 2026 cases have already been inspected. A blind test requires a fresh period.</p>
     <h3>Season and sunlight</h3><p>Compare each month with the same month in the three preceding years. For 2026 use 2023–2025. Each baseline reading must be positive. All 32 readings and sunlight values must be present.</p>
@@ -855,9 +862,14 @@ function methodBody() {
     ${linked('Sources & limitations', 'sources')}`
 }
 function sourcesBody() {
+  if (!$('#study').hidden)
+    return `<p>The study uses anonymous totals from the 19 December 2026 snapshot. US EIA net generation and UK Ofgem REGO-certified output measure different things. RO provides a separate coverage check. NASA POWER supplies sunlight and temperature.</p>
+  <p>The UK and US use different reporting boundaries and matching rules. Neither comparison estimates national fault rates. The two years overlap and later publications can change past results.</p>
+  <p>The research folder includes the working paper, disclosed totals and verification code. Site-level records are private. The map, queue, finance and worked examples use separate fictional inputs.</p>
+  <p>Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026.</p>`
   if (demo)
     return (
-      '<p>All sites, measurements, weather, peers, certificate dates and rates are fictional. The illustration depicts a generic solar array.</p><p>Run the bundled tests to reproduce the scenarios from the generated inputs in src/demo.py. These results do not measure real-world model accuracy.</p>' +
+      '<p>All site-level examples, weather, peers, certificate dates and rates are fictional. The Study tab separately presents aggregate findings from real records. The illustration depicts a generic solar array.</p><p>Run the bundled tests to reproduce the scenarios from the generated inputs in src/demo.py. These results do not measure real-world model accuracy.</p>' +
       banner('This demonstration runs offline. Reloading clears your review log.')
     )
   return `<p>Snapshot collected 19 December 2026. The local manifest records source URLs and file digests. The header shows an illustration of a solar array. This single vintage cannot establish when readings first became available or how much they changed.</p>
@@ -879,6 +891,10 @@ function openDetail(kind, i, restore = null) {
   trail.push({ kind, i })
   const panels = {
     record: ['Review log', () => '<div id="review-pane"></div>'],
+    licence: [
+      'Licence and notices',
+      () => '<div class="licence-copy">' + esc($('#terms').content.textContent) + '</div>',
+    ],
     method: ['Methodology', methodBody],
     sources: ['Sources & limitations', sourcesBody],
     month: [names[i] + ' 2026', () => monthBody(i)],
@@ -893,7 +909,7 @@ function openDetail(kind, i, restore = null) {
   const [heading, body] = panels[kind]
   trail.at(-1).title = heading
   $('#drawer').innerHTML =
-    `<div class="drawer-top"><div><span>${['method', 'sources'].includes(kind) ? 'Suntrace' : title(site)}</span>
+    `<div class="drawer-top"><div><span>${['method', 'sources', 'licence'].includes(kind) ? 'Suntrace' : title(site)}</span>
     <h2 id="dialogTitle">${heading}</h2></div><button aria-label="Close" id="close">${icon('x', 22)}</button></div>
     <div class="drawer-content">${trail.length > 1 ? `<button class="link" id="drawer-back">${icon('arrow-left', 15)}Back to ${trail.at(-2).title}</button>` : ''}${body()}</div>`
   if ($('#drawer-back'))
@@ -952,7 +968,7 @@ async function boot() {
       },
     })
     displaySite(data.sites[0])
-    if (['#map', '#finance', '#validation'].includes(location.hash))
+    if (['#map', '#study', '#finance', '#validation'].includes(location.hash))
       await desk.visit(location.hash.slice(1))
     new ResizeObserver(chart).observe($('#report'))
     await desk

@@ -1,6 +1,5 @@
 import { $, icon, esc, options, pct, demo } from './common.mjs'
-import { renderStudy } from './study.mjs'
-function renderValidation(data, review) {
+function renderValidation(data) {
   const root = $('#validation')
   const counts = data.validation
   const examples = counts.filter((r) => r.year === 2025)
@@ -23,7 +22,6 @@ function renderValidation(data, review) {
   const table = (cols, rows) =>
     `<div class="grid-scroll" tabindex="0"><table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   root.innerHTML = `<div class="section-heading"><div><h1>Model validation</h1><p>January to August · Three prior years per comparison</p></div><button class="btn" data-open="method">${icon('book-open')}Method notes</button></div>
- ${data.research ? '<div id="research"></div>' : ''}
  <section class="card comparison"><h2>Did sunlight improve the estimate?</h2>
  <p>${conclusion}</p>
  <div class="paired-bars">${bars}</div>
@@ -135,7 +133,6 @@ function renderValidation(data, review) {
       groups.map((r) => [r.group, r.sites, pct(r.calendar), pct(r.sunlight), pct(r.median)]),
     )
   }
-  if (data.research) renderStudy(data.research, data.prospective, review)
   $('#validation-market').onchange = populate
   $('#dimension').onchange = populate
   populate()
