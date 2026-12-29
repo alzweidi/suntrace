@@ -295,7 +295,7 @@ function createInvestment(pick, title) {
     }
     function exportCase(r, zero) {
       const rows = [
-        ['Suntrace', 'Hypothetical only', r.currency],
+        ['Suntrace', sites.every((s) => s.synthetic) ? 'Fictional sites · hypothetical only' : 'Hypothetical only', r.currency],
         ['Sites', r.rows.length],
         ['Market', r.market],
         ['Window', sites[0].months[0].month, sites[0].months.at(-1).month],
@@ -305,6 +305,12 @@ function createInvestment(pick, title) {
         ['noDeliveryNpv', zero],
         ...Object.entries(r).filter(([, v]) => typeof v === 'number'),
         ...Object.entries(r.risk),
+        ...(sites.every((s) => s.synthetic)
+          ? [
+              ['Fictional site', 'Weather cell', 'Gap MWh', 'Delivered MWh', 'Gross', 'Margin'],
+              ...r.rows.map((s) => [s.key, s.cell, s.gap, s.energy, s.gross, s.margin]),
+            ]
+          : []),
         ['Year', 'MWh', 'Gross', 'Margin', 'Cost', 'Net', 'Discounted', 'Running NPV'],
         ...r.years.map((y) => [
           y.year,

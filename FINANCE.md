@@ -53,6 +53,12 @@ describe assumed dependence. There is no measured probability of recurrence.
 **Explore cash flows** on a single site uses its current price and recovery
 with one window and zero costs. Switching markets preserves separate settings.
 
+**Export scenario CSV** records the selection, assumptions, yearly cash
+flows and sensitivity tests. In the fictional example the site rows give the
+weather cell, gap, delivered energy, sales and margin. Sum the three sales
+figures before rounding to check the first-year total. The fixed costs
+apply once across the portfolio.
+
 ## A smaller example to check by hand
 
 Every number in this example is invented. Use a single currency throughout.
