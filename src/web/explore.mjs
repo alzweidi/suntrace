@@ -431,7 +431,7 @@ function createExplorer(pick) {
     <p>Remove each of the seven US peers in turn and recalculate the monthly medians. Does the gap fall below 20% in any run?</p>
     <button class="link" data-trial="${esc(demo.report.sites[0].key)}">Run the comparison ${icon('arrow-right', 16)}</button></div>
     <div><h2>Which sites count as local?</h2>
-    <p>Distance alone is insufficient. US peers must share a balancing authority and mounting type. UK peers must be in the same nation. Switch to the UK to see which station lies across the Welsh border.</p>
+    <p>US peers must share a balancing authority and mounting type. In the UK, Heather Lane is within 100 km of Willow Reach but in England. Inspect the Welsh group, then choose Site only and search for UK-DEMO-09 to find the excluded neighbour.</p>
     <button class="link" data-trial="${esc(demo.report.sites[1].key)}">Inspect the Welsh group ${icon('arrow-right', 16)}</button></div>
     </section>`
       return
