@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.woff2 binary
+*.mp4 binary
+Suntrace.html -diff linguist-generated
+src/web/boundaries.mjs -diff linguist-generated
+src/web/field.svg -diff linguist-generated

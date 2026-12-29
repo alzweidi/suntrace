@@ -1,0 +1,299 @@
+{
+  "access": [
+    {
+      "ba": 118,
+      "candidates": 15,
+      "distance": 150,
+      "eligible": 377,
+      "market": "US",
+      "matched": 85,
+      "mounting": 108,
+      "sparseCandidates": 6,
+      "unsupportedCandidates": 11,
+      "year": 2025
+    },
+    {
+      "candidates": 14,
+      "distance": 373,
+      "eligible": 380,
+      "market": "UK",
+      "matched": 371,
+      "sparseCandidates": 0,
+      "unsupportedCandidates": 0,
+      "year": 2025
+    },
+    {
+      "ba": 141,
+      "candidates": 11,
+      "distance": 180,
+      "eligible": 436,
+      "market": "US",
+      "matched": 106,
+      "mounting": 138,
+      "sparseCandidates": 6,
+      "unsupportedCandidates": 6,
+      "year": 2026
+    },
+    {
+      "candidates": 12,
+      "distance": 356,
+      "eligible": 361,
+      "market": "UK",
+      "matched": 354,
+      "sparseCandidates": 1,
+      "unsupportedCandidates": 1,
+      "year": 2026
+    }
+  ],
+  "audit": {
+    "design": "exploratory",
+    "markets": {
+      "UK": {
+        "all": {
+          "flaggedAtSelection": 39,
+          "negativeRepeats": 0,
+          "priorityOverlap": 11,
+          "repeats": 15,
+          "selected": 380,
+          "strict": 15,
+          "unknown": 33,
+          "zeroRepeats": 0
+        },
+        "calendar": {
+          "flaggedAtSelection": 0,
+          "negativeRepeats": 0,
+          "priorityOverlap": 10,
+          "repeats": 1,
+          "selected": 11,
+          "strict": 1,
+          "unknown": 3,
+          "zeroRepeats": 0
+        },
+        "controls": {
+          "flaggedAtSelection": 0,
+          "negativeRepeats": 0,
+          "priorityOverlap": 0,
+          "repeats": 0,
+          "selected": 11,
+          "strict": 0,
+          "unknown": 2,
+          "zeroRepeats": 0
+        },
+        "flagFree": {
+          "calendar": {
+            "flaggedAtSelection": 0,
+            "negativeRepeats": 0,
+            "priorityOverlap": 10,
+            "repeats": 1,
+            "selected": 11,
+            "strict": 1,
+            "unknown": 3,
+            "zeroRepeats": 0
+          },
+          "sunlight": {
+            "flaggedAtSelection": 0,
+            "negativeRepeats": 0,
+            "priorityOverlap": 10,
+            "repeats": 1,
+            "selected": 11,
+            "strict": 1,
+            "unknown": 3,
+            "zeroRepeats": 0
+          }
+        },
+        "priority": {
+          "flaggedAtSelection": 0,
+          "negativeRepeats": 0,
+          "priorityOverlap": 11,
+          "repeats": 1,
+          "selected": 11,
+          "strict": 1,
+          "unknown": 4,
+          "zeroRepeats": 0
+        },
+        "samePicks": 11,
+        "sunlight": {
+          "flaggedAtSelection": 0,
+          "negativeRepeats": 0,
+          "priorityOverlap": 10,
+          "repeats": 1,
+          "selected": 11,
+          "strict": 1,
+          "unknown": 3,
+          "zeroRepeats": 0
+        }
+      },
+      "US": {
+        "all": {
+          "flaggedAtSelection": 2,
+          "negativeRepeats": 0,
+          "priorityOverlap": 3,
+          "repeats": 17,
+          "selected": 377,
+          "strict": 14,
+          "unknown": 1,
+          "zeroRepeats": 3
+        },
+        "calendar": {
+          "flaggedAtSelection": 2,
+          "negativeRepeats": 0,
+          "priorityOverlap": 0,
+          "repeats": 3,
+          "selected": 3,
+          "strict": 0,
+          "unknown": 0,
+          "zeroRepeats": 3
+        },
+        "controls": {
+          "flaggedAtSelection": 0,
+          "negativeRepeats": 0,
+          "priorityOverlap": 0,
+          "repeats": 1,
+          "selected": 3,
+          "strict": 1,
+          "unknown": 0,
+          "zeroRepeats": 0
+        },
+        "flagFree": {
+          "calendar": {
+            "flaggedAtSelection": 0,
+            "negativeRepeats": 0,
+            "priorityOverlap": 1,
+            "repeats": 2,
+            "selected": 3,
+            "strict": 1,
+            "unknown": 0,
+            "zeroRepeats": 1
+          },
+          "sunlight": {
+            "flaggedAtSelection": 0,
+            "negativeRepeats": 0,
+            "priorityOverlap": 1,
+            "repeats": 2,
+            "selected": 3,
+            "strict": 1,
+            "unknown": 0,
+            "zeroRepeats": 1
+          }
+        },
+        "priority": {
+          "flaggedAtSelection": 0,
+          "negativeRepeats": 0,
+          "priorityOverlap": 3,
+          "repeats": 2,
+          "selected": 3,
+          "strict": 2,
+          "unknown": 0,
+          "zeroRepeats": 0
+        },
+        "samePicks": 3,
+        "sunlight": {
+          "flaggedAtSelection": 2,
+          "negativeRepeats": 0,
+          "priorityOverlap": 0,
+          "repeats": 3,
+          "selected": 3,
+          "strict": 0,
+          "unknown": 0,
+          "zeroRepeats": 3
+        }
+      }
+    },
+    "timing": {
+      "cutoff": "2025-12-31",
+      "eligible": 380,
+      "lateEither": 32,
+      "lateRego": 28,
+      "lateRegoMonths": 62,
+      "lateRo": 23,
+      "lateRoMonths": 39,
+      "latestRego": "2026-06-26",
+      "latestRo": "2026-12-10",
+      "priorityLateRego": 0,
+      "priorityLateRo": 0,
+      "priorityUsingLatePeers": 6
+    }
+  },
+  "benchmark": [
+    {
+      "bias": -0.4631643685181546,
+      "calendar": 8.86330874282128,
+      "calendarBias": 2.1097544560884844,
+      "cells": 166,
+      "interval": null,
+      "market": "US",
+      "median": 10.185718767054375,
+      "pooled": 12.573566406165035,
+      "sites": 377,
+      "sunlight": 8.863309106702745,
+      "sunlightBias": 2.927829338012719,
+      "trainingSites": 378,
+      "year": 2025
+    },
+    {
+      "bias": -1.9796102478861815,
+      "calendar": 9.121573496235333,
+      "calendarBias": -5.848420519642643,
+      "cells": 31,
+      "interval": null,
+      "market": "UK",
+      "median": 7.517249558337545,
+      "pooled": 8.67227859861412,
+      "sites": 380,
+      "sunlight": 6.419680534068284,
+      "sunlightBias": 2.7983119781762413,
+      "trainingSites": 390,
+      "year": 2025
+    },
+    {
+      "bias": 0.11525276991349336,
+      "calendar": 8.771382875465402,
+      "calendarBias": 3.039906641135049,
+      "cells": 185,
+      "interval": {
+        "cellCoverage": 88.10810810810811,
+        "halfWidth": 23.68257002289091,
+        "siteCoverage": 93.57798165137615
+      },
+      "market": "US",
+      "median": 10.593467942013866,
+      "pooled": 12.879604352329704,
+      "sites": 436,
+      "sunlight": 8.806086537949941,
+      "sunlightBias": 3.591601400429537,
+      "trainingSites": 437,
+      "year": 2026
+    },
+    {
+      "bias": -1.0464360214136308,
+      "calendar": 9.3320289100625,
+      "calendarBias": -5.655622065693291,
+      "cells": 30,
+      "interval": {
+        "cellCoverage": 93.33333333333333,
+        "halfWidth": 68.31481254844633,
+        "siteCoverage": 99.44598337950139
+      },
+      "market": "UK",
+      "median": 8.270367015946746,
+      "pooled": 9.521619644877694,
+      "sites": 361,
+      "sunlight": 7.1030739537132375,
+      "sunlightBias": 3.1872588559716277,
+      "trainingSites": 398,
+      "year": 2026
+    }
+  ],
+  "geo": {
+    "allPass": 14,
+    "altered": 0,
+    "changed": 8,
+    "conflicts": 7,
+    "identical": 13,
+    "passCount": 166,
+    "shared": 122,
+    "tests": 171
+  },
+  "recorded": "2026-12-29T01:02:28Z",
+  "registration": "6bfdd7ff1938e2bd8af98dc88ee092777778fcafacbeb35632c6f25c9c7071b1"
+}
