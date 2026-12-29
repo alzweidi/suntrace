@@ -1,0 +1,223 @@
+"""build the offline fictional walkthrough and the exact source used to make it."""
+
+from base64 import b64encode
+from html import escape
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+from .assets import with_icons
+from .demo import COORDINATES, NAMES, DemoCatalog
+from .model import CASES
+
+ROOT = Path(__file__).resolve().parents[1]
+STYLESHEETS = ("style.css", "workspace.css", "map.css", "study.css")
+WEB = (
+    "index.html",
+    *STYLESHEETS,
+    "field.svg",
+    "icons.svg",
+    "mark.svg",
+    "geist.woff2",
+    "app.js",
+    "boundaries.mjs",
+    "common.mjs",
+    "explore.mjs",
+    "finance.mjs",
+    "geography.mjs",
+    "investment.mjs",
+    "mapbase.mjs",
+    "queue.mjs",
+    "review.mjs",
+    "scenario.mjs",
+    "study.mjs",
+    "validation.mjs",
+    "workspace.mjs",
+)
+LICENSES = ("LICENSE", "src/GEIST-LICENSE.txt", "src/LUCIDE-LICENSE.txt")
+SOURCES = (
+    "README.md",
+    "BASEMAP.md",
+    "FINANCE.md",
+    "tools/boundaries.py",
+    "src/assets.py",
+    "examples/demo-preview.png",
+    "examples/peer-map.png",
+    "src/catalog.py",
+    "src/demo.py",
+    "src/model.py",
+    "src/portfolio.py",
+    "tests/test_demo.py",
+    "tests/controls.test.mjs",
+    "tests/finance.test.mjs",
+    "tests/geography.test.mjs",
+    "tests/portfolio.cjs",
+    *LICENSES,
+    *("src/web/" + name for name in WEB),
+)
+POLICY = (
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+    "img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+)
+
+
+def esbuild():
+    for base in (ROOT, ROOT / "private/build-tools"):
+        path = base / "node_modules/.bin/esbuild"
+        if path.is_file():
+            return path
+    installed = shutil.which("esbuild")
+    if installed:
+        return Path(installed).resolve()
+    raise FileNotFoundError("Install esbuild 0.28.1 locally to build the offline page.")
+
+
+def _payload():
+    demo = DemoCatalog()
+    report, queue, metrics = demo.report(), demo.summary(), demo.metrics()
+    sites = {r["key"]: demo.detail(r["key"]) for r in queue}
+    if report.get("synthetic") is not True or metrics.get("synthetic") is not True:
+        raise ValueError("Only simulated reports can be packaged.")
+    # live market context and study outputs have no place in the fictional package.
+    if set(metrics) != {"validation", "breakdown", "thresholds", "synthetic"}:
+        raise ValueError("Only the simulated validation tables can be packaged.")
+    names = {
+        f"{market}-DEMO-{n:02}": f"Demo · {name}"
+        for market, labels in NAMES.items()
+        for n, name in enumerate(labels, 1)
+    }
+    for record in [*report["sites"], *queue, *sites.values()]:
+        if (
+            record.get("synthetic") is not True
+            or record["key"] not in names
+            or record["name"] != names[record["key"]]
+            or any(peer["key"] not in names for peer in record.get("peers", []))
+            or record.get("pricing", {}).get("reference") is not None
+            or any(m.get("check") is not None for m in record.get("months", []))
+        ):
+            raise ValueError("Expected a fictional site with no source or price reference.")
+    locations = demo.locations()
+    expected = {
+        f"{market}-DEMO-{n:02}": dict(lat=lat, lon=lon, basis="fictional")
+        for market, pairs in COORDINATES.items()
+        for n, (lat, lon) in enumerate(pairs, 1)
+    }
+    if expected.keys() != sites.keys() or locations != dict(points=expected, audit=None):
+        raise ValueError("Only the fictional map coordinates may be packaged.")
+    data = dict(report=report, queue=queue, sites=sites, metrics=metrics, locations=locations)
+    return json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+
+
+def _sources():
+    # read individual files only. never traverse a working tree or include its metadata.
+    files = {}
+    for name in SOURCES:
+        path = ROOT / name
+        if path.resolve() != path:
+            raise ValueError(f"Refusing a linked source file at {name}")
+        files[name] = path.read_bytes()
+    # only reviewed screenshots of the fictional page may be packaged.
+    previews = {
+        "examples/demo-preview.png": "b91bce640023a901e55caca61d4f7ee213670eb3e2fc35c90132ab61ae2cd10a",
+        "examples/peer-map.png": "0e2d05d7ba54886cd0c3bd4f75463345cf17b8259883948aebb3f35f193f6d3d",
+    }
+    for name, digest in previews.items():
+        if sha256(files[name]).hexdigest() != digest:
+            raise ValueError("Preview differs from the reviewed synthetic screenshot.")
+    clean, count = re.subn(rb"(?m)^CASES = .*?$", b"CASES = ()", files["src/model.py"])
+    if count != 1:
+        raise ValueError("Cannot isolate the demonstration from the study cases.")
+    files["src/model.py"] = clean
+    return files
+
+
+def _bundle(files):
+    # resolve imports against the allowlist alone, even during a local rebuild.
+    with tempfile.TemporaryDirectory() as staging:
+        for name in WEB:
+            (Path(staging) / name).write_bytes(files["src/web/" + name])
+        return subprocess.check_output(
+            [
+                esbuild(),
+                "app.js",
+                "--bundle",
+                "--format=esm",
+                "--platform=browser",
+                "--target=es2022",
+                "--minify-whitespace",
+                "--charset=utf8",
+                "--log-level=warning",
+            ],
+            cwd=staging,
+            text=True,
+        )
+
+
+def _page(files, payload):
+    def asset(name):
+        return files["src/web/" + name]
+
+    def uri(name, mime="image/svg+xml"):
+        return f"data:{mime};base64,{b64encode(asset(name)).decode('ascii')}"
+
+    page = asset("index.html").decode()
+    page = page.replace(
+        "<head>", f'<head>\n    <meta http-equiv="Content-Security-Policy" content="{POLICY}" />'
+    )
+    page = page.replace("mark.svg", uri("mark.svg"))
+    page = re.sub(r'<link rel="preload"[^>]*>', "", page)
+    for name in STYLESHEETS:
+        css = asset(name).decode()
+        css = re.sub(
+            r"""url\(\s*['"]?geist\.woff2['"]?\s*\)""",
+            f'url("{uri("geist.woff2", "font/woff2")}")',
+            css,
+        )
+        css = re.sub(r"""url\(\s*['"]?field\.svg['"]?\s*\)""", "var(--demo-field)", css)
+        if name == "style.css":
+            css = f':root{{--demo-field:url("{uri("field.svg")}")}}\n' + css
+        page = page.replace(f'<link rel="stylesheet" href="{name}" />', f"<style>{css}</style>")
+
+    notices = escape("\n".join(files[path].decode() for path in LICENSES))
+    page = page.replace("<body>", f"<body><template>{notices}</template>")
+    script = f"globalThis.suntraceDemo={payload};\n{_bundle(files)}"
+    page = page.replace(
+        '<script type="module" src="app.js"></script>', f'<script type="module">{script}</script>'
+    )
+    page = with_icons(page, asset("icons.svg"))
+    if "globalThis.suntraceDemo=" not in page or re.search(
+        r'(?:href|src)="(?!#|data:)|url\((?![\'"]?(?:data:|#))', page
+    ):
+        raise ValueError("The offline page has unresolved resources.")
+    return page.encode()
+
+
+def build(output=None):
+    payload = _payload()
+    files = _sources()
+    files["Suntrace.html"] = _page(files, payload)
+    archive = BytesIO()
+    with ZipFile(archive, "w") as package:
+        for name, content in files.items():
+            if any(key.encode() in content for key in CASES) or re.search(
+                rb"\b(?:US-\d{2,}|UK-[A-Z]\d{4,}[A-Z]+)\b", content
+            ):
+                raise ValueError(f"Study identifier found in {name}")
+            entry = ZipInfo(name)
+            entry.external_attr = 0o644 << 16
+            package.writestr(entry, content, compress_type=ZIP_DEFLATED)
+    destination = ROOT / "portfolio" if output is None else Path(output)
+    destination.mkdir(parents=True, exist_ok=True)
+    (destination / "Suntrace.html").write_bytes(files["Suntrace.html"])
+    (destination / "Suntrace-source.zip").write_bytes(archive.getvalue())
+
+
+if __name__ == "__main__":
+    build()
+    print("Built portfolio/Suntrace.html and portfolio/Suntrace-source.zip")

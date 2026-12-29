@@ -1,0 +1,64 @@
+Suntrace evaluation and non-commercial research licence
+Version 1.0
+
+Copyright © 2026 alzweidi. All rights reserved except as set out below.
+
+Scope
+
+This licence covers the original Suntrace software, examples, documentation,
+paper, figures and demonstration media to the extent that the rights holder
+controls rights in them. It applies to source files and compiled copies.
+
+Permitted use
+
+You may download, copy, run and privately modify the covered material at no
+charge for personal study, non-commercial teaching, non-commercial research
+and independent verification of the results. You may demonstrate the work
+in a non-commercial class or academic discussion with attribution.
+
+Recruiters, admissions teams and other reviewers may inspect and run it
+solely to evaluate the author's work. Any organisation may privately test
+the software solely to decide whether to obtain a commercial licence. These
+permissions do not cover business decisions based on the software's output.
+
+Keep this licence, the copyright notice and third-party notices with copies.
+Identify changes when showing a modified version. No permission is granted
+to imply endorsement or to present this work as your own.
+
+Commercial use and redistribution
+
+Commercial use requires a separate written agreement with the rights holder
+and payment of the agreed licence fee. This includes use in business
+operations, investment analysis for commercial purposes, paid work for
+clients, paid reports, consultancy, resale, software or data services,
+hosting for customers, and incorporation in a commercial product, including
+a modified version. Offering the product or service free of charge does not
+authorise commercial use.
+
+Except for the permissions above, you need prior written permission to
+redistribute, sublicense, publish, publicly host or otherwise make the
+covered material available to others. You may link to the original project.
+The permissions required by the terms of the platform on which the rights
+holder publishes the work, including viewing and forking on GitHub, remain
+unaffected. Forking does not grant a separate commercial licence.
+
+To request terms, contact the rights holder through the GitHub profile
+https://github.com/alzweidi. No commercial rights arise from silence.
+
+Other rights
+
+Third-party materials retain their own terms. In particular, see the Geist
+and Lucide notices in src/ and the map sources in BASEMAP.md. The licence
+does not claim exclusive rights over facts, ideas, methods, public-domain
+material, independently developed implementations or external datasets.
+It does not restrict statutory rights that cannot be excluded by agreement.
+
+Termination and disclaimer
+
+If you breach these terms, the permissions granted here terminate. Stop
+using the covered material and remove copies except where retention is
+required by law or independently permitted. No warranty is given as to
+accuracy, availability or fitness for a particular purpose. This work is
+provided for investigation and education. No technical fault, revenue loss
+or investment return is certified. To the extent permitted by law, the
+rights holder disclaims liability for losses arising from use of the work.

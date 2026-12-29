@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Suntrace · Solar investigations</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="preload" as="font" href="geist.woff2" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="workspace.css" />
+    <link rel="stylesheet" href="map.css" />
+    <link rel="stylesheet" href="study.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand"><img src="mark.svg" alt="" width="35" height="32" />Suntrace</div>
+        <nav class="view-tabs" aria-label="Workspace">
+          <button id="to-investigation" aria-current="page">Investigation</button>
+          <button id="to-map">Map</button>
+          <button id="to-queue"><span>Review </span>queue</button>
+          <button id="to-validation">Validation</button>
+          <button id="to-finance">Finance</button>
+        </nav>
+        <div class="tools">
+          <span class="privacy"
+            ><svg class="icon" aria-hidden="true"><use href="icons.svg#lock-keyhole" /></svg>Local
+            only</span
+          >
+          <button id="mask" class="btn" aria-pressed="false">Hide names</button>
+          <button id="method" class="btn" aria-label="Methodology">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#book-open" /></svg
+            ><span>Methodology</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <div id="demo-banner" hidden>Fictional sites and measurements · Portfolio demonstration</div>
+      <div id="feedback" role="status" hidden></div>
+      <div id="investigation">
+        <div id="hero"><div class="wrap" id="identity"></div></div>
+        <div id="report" class="wrap">Reconstructing the eight-month comparison…</div>
+      </div>
+      <div id="map" class="wrap" hidden></div>
+      <div id="queue" class="wrap" hidden></div>
+      <div id="validation" class="wrap" hidden></div>
+      <div id="finance" class="wrap" hidden></div>
+    </main>
+    <footer class="wrap">
+      <span>Frozen snapshot · 19 Dec 2026</span
+      ><button id="sources" class="link">Sources &amp; limitations</button>
+    </footer>
+    <dialog aria-labelledby="dialogTitle"><div id="drawer"></div></dialog>
+  </body>
+</html>

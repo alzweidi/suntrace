@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+node_modules/
+.venv/
+private/
+data/
+checks/
+prep/
+portfolio/
+*.sqlite*
+*.zip
+.env*
+*.log
+test-results/
+playwright-report/
