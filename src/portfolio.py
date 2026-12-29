@@ -102,7 +102,7 @@ def esbuild():
 DISCLOSURES = {
     "evidence.json": "6263dc93ba252df2de2ae5672ea105bf95c83d193a870756ebcec57d638a118c",
     "supplement.json": "b394dd7cf5fefeba19c1bf90fe8e083eaeea1bfafd6b243685517a6f401670f7",
-    "Suntrace-paper.pdf": "8f7ff1f6a2b60da896e57f339c2d9e39dfb623268a287af95cf15ede5310d48c",
+    "Suntrace-paper.pdf": "b2f7b24866ec3befbf030e7a5546ddcde843622a92fd81ed487bbb0c4526e2be",
 }
 
 
