@@ -1,4 +1,4 @@
-"""aggregate diagnostics for the geographic selection step. run python3 -b -m src.selection."""
+"""measure geographic selection and run the same rules on the fictional sites."""
 
 from collections import Counter
 from itertools import islice

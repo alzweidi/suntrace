@@ -91,7 +91,7 @@ async function checkFinance(p) {
   await p.setViewportSize({ width: 375, height: 800 })
   await p.click('#f-priority')
   assert.match(await read('sites'), /1 of 3/)
-  assert.match(await read('npv'), /^−/)
+  assert.equal(await read('npv'), '−$1,325,288')
   assert.equal(await p.locator('#f-shared').count(), 0)
   await p.setViewportSize({ width: 1280, height: 880 })
   await p.click('#f-all')

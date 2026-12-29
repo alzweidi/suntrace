@@ -1,4 +1,4 @@
-// run node tests/portfolio.cjs [suntrace.html] with playwright, chromium and webkit installed.
+// pass the path to a built demo or use the default build in the portfolio directory.
 const assert = require('node:assert/strict')
 const { pathToFileURL } = require('node:url')
 const { chromium, webkit } = require('playwright')
