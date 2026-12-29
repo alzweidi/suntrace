@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { finance, financeDefaults } from '../src/web/finance.mjs'
+import { portfolioExample } from '../src/web/investment.mjs'
 import { scenario } from '../src/web/scenario.mjs'
 
 // eight equal months make the equations inspectable without external files.
@@ -376,4 +377,43 @@ test('a stale source match cannot override a changed reading', () => {
   close(finance([s], { mode: 'reference' }).gross, 4200)
   s.months[6].check.observed += 0.001
   assert.throws(() => finance([s], { mode: 'reference' }))
+})
+
+test('the fictional portfolio changes sign with recurrence and retains two weather groups', () => {
+  const pool = JSON.parse(
+    execFileSync(
+      'python3',
+      [
+        '-B',
+        '-c',
+        'import json; from src.demo import DemoCatalog; c=DemoCatalog(); print(json.dumps([c.detail(s["key"]) for s in c.summary() if s["canPrice"]]))',
+      ],
+      { encoding: 'utf8' },
+    ),
+  )
+  const us = pool.filter((s) => s.market === 'US')
+  assert.equal(us.length, 3)
+  assert.equal(portfolioExample.horizon, 3)
+  const r = finance(us, portfolioExample)
+  const gap = us.flatMap((s) => s.months).reduce((sum, m) => sum + m.expected - m.observed, 0)
+  const energy = gap * 0.5 * 0.8
+  const margin = energy * (40 - 2 - 3)
+  const pv = (years) =>
+    [1, 2, 3].reduce(
+      (sum, t) => sum + ((t <= years ? margin * 0.99 ** (t - 1) : 0) - 30000) / 1.08 ** t,
+      -2000000,
+    )
+  close(r.gross, energy * 40)
+  close(r.npv, pv(3))
+  close(r.oneOffNpv, pv(1))
+  close(finance(us, { ...portfolioExample, recovery: 0 }).npv, pv(0))
+  assert.ok(r.oneOffNpv < 0 && r.npv > 0)
+  assert.equal(Math.round(r.scenarios[0].npv), -5482)
+  assert.equal(r.risk.cells, 2)
+  const [a, b, c] = us.map((s) => (s.expected * 0.1 * 0.5 * 0.8 * 40) / Math.SQRT2)
+  close(r.risk.independentSD, Math.hypot(a, b, c))
+  close(r.risk.sharedSD, Math.hypot(a, b + c))
+  close(r.risk.commonSD, a + b + c)
+  assert.ok(r.risk.independentSD < r.risk.sharedSD && r.risk.sharedSD < r.risk.commonSD)
+  assert.equal(finance([us[0]]).inputs.horizon, 1)
 })

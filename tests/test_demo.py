@@ -1,4 +1,4 @@
-"""run from the project root with python3 -b -m unittest discover -s tests -p test_demo.py."""
+"""check the fictional inputs, coverage rules and peer comparisons."""
 
 import json
 from pathlib import Path
@@ -49,7 +49,7 @@ class PortfolioDemo(unittest.TestCase):
         boundary_file = Path(__file__).resolve().parents[1] / "src/web/boundaries.mjs"
         outlines = json.loads(boundary_file.read_text().split(" = ", 1)[1].rstrip(";\n"))
         points = self.catalog.locations()["points"]
-        self.assertEqual(len({(p["lat"], p["lon"]) for p in points.values()}), 18)
+        self.assertEqual(len({(p["lat"], p["lon"]) for p in points.values()}), 20)
         for row in self.catalog.summary():
             point = points[row["key"]]
             self.assertEqual(set(point), {"lat", "lon", "basis"})
@@ -79,6 +79,34 @@ class PortfolioDemo(unittest.TestCase):
             {(r["market"], r["year"]): r["peerSites"] for r in validation},
             {("US", 2025): 9, ("UK", 2025): 8, ("US", 2026): 8, ("UK", 2026): 7},
         )
+
+    def test_finance_pair_share_weather_and_leave_original_peers_unchanged(self):
+        rows = [s for s in self.catalog.summary() if s["canPrice"]]
+        self.assertEqual(
+            sorted(s["key"] for s in rows),
+            ["UK-DEMO-01", "US-DEMO-01", "US-DEMO-10", "US-DEMO-11"],
+        )
+        copper, cinder, saltbush = [
+            self.catalog.detail(f"US-DEMO-{n:02}") for n in (1, 10, 11)
+        ]
+        self.assertNotEqual(copper["cell"], cinder["cell"])
+        self.assertEqual(cinder["cell"], saltbush["cell"])
+        self.assertNotEqual(copper["months"][2]["ghi"], cinder["months"][2]["ghi"])
+        self.assertEqual(
+            [m["ghi"] for m in cinder["months"]], [m["ghi"] for m in saltbush["months"]]
+        )
+        self.assertEqual(len(copper["peers"]), 7)
+        self.assertAlmostEqual(copper["gap"], 21042.615684945602)
+        points = self.catalog.locations()["points"]
+        for site, neighbour in ((cinder, saltbush), (saltbush, cinder)):
+            self.assertEqual([p["key"] for p in site["peers"]], [neighbour["key"]])
+            self.assertTrue(site["unresolved"])
+            self.assertFalse(site["priority"])
+            self.assertTrue(all(m["observed"] > 0 for m in site["months"]))
+            for n in range(1, 10):
+                self.assertGreater(
+                    distance(points[site["key"]], points[f"US-DEMO-{n:02}"]), 100
+                )
 
     def test_recomputed_cases_and_neighbours(self):
         us, uk, _ = self.report["sites"]
@@ -155,7 +183,7 @@ class SyntheticInputs(unittest.TestCase):
         self.assertEqual(rows["US-DEMO-08"]["reason"], "capacity_change")
         self.assertEqual(rows["UK-DEMO-08"]["reason"], "incomplete_observations")
         self.assertEqual(rows["UK-DEMO-08"]["month"], "2026-06")
-        self.assertEqual(len(eligible), 16)
+        self.assertEqual(len(eligible), 18)
         self.assertEqual(
             [k for k, s in eligible.items() if s["priority"]], ["US-DEMO-01", "UK-DEMO-01"]
         )

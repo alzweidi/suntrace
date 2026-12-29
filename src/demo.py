@@ -16,6 +16,8 @@ NAMES = {
         "Sage Creek",
         "Tall Mesa",
         "Painted Rim",
+        "Cinder Bench",
+        "Saltbush Flats",
     ),
     "UK": (
         "Willow Reach",
@@ -42,6 +44,8 @@ COORDINATES = {
         (33.78, -111.51),
         (33.9, -111.69),
         (33.97, -111.96),
+        (34.42, -113.68),
+        (34.66, -113.54),
     ],
     "UK": [
         (51.97, -3.62),
@@ -65,13 +69,16 @@ AIR_TEMP = {
 }
 
 
-def _weather(market, year, month):
+def _weather(market, year, month, cell):
     daily = DAILY_SUN[market][month - 1]
     # bounded variations leave the examples reproducible at every run.
     daily *= 1 + (((year * 7 + month * 3) % 19) - 9) * 0.012
-    if (market, year, month) == ("US", 2026, 3):
-        daily *= 0.65  # a cloudy march affects every us site in the region.
     temp = AIR_TEMP[market][month - 1] + ((year + month) % 7 - 3) * 0.5
+    if cell == "DEMO_US_WEST":
+        daily *= 1 + 0.02 * ((year + 2 * month) % 5 - 2)
+        temp -= 2
+    elif (market, year, month) == ("US", 2026, 3):
+        daily *= 0.65  # a cloudy march affects the original arizona group.
     return daily, temp
 
 
@@ -83,6 +90,10 @@ def _response(key, year, month, n):
             return (0.73, 0.66, 0.71, 0.62, 0.76, 0.63, 0.71, 0.78)[month - 1]
         if key == "US-DEMO-02" and month >= 4:
             return 0.62 if month == 4 else 0
+        if key == "US-DEMO-10":
+            return 0.75
+        if key == "US-DEMO-11":
+            return 0.72
         if key == "UK-DEMO-02":
             return 0.74  # persistent shortfall with an incomplete ro series.
         if key == "UK-DEMO-09":
@@ -122,7 +133,7 @@ class _SyntheticSnapshot(Snapshot):
         key = f"{market}-DEMO-{n:02}"
         uk = market == "UK"
         ro_key = f"UK-DEMO-RO-{n:02}" if uk else ""
-        cell = f"DEMO_{market}"
+        cell = "DEMO_US_WEST" if key in ("US-DEMO-10", "US-DEMO-11") else f"DEMO_{market}"
         mw = 12 + (7 * n % 28) if uk else 38 + (17 * n % 68)
         start = 2014 + n % 7
         lat, lon = COORDINATES[market][n - 1]
@@ -157,7 +168,7 @@ class _SyntheticSnapshot(Snapshot):
 
             for month in range(1, 9):
                 date = f"{year}-{month:02}"
-                daily, temp = _weather(market, year, month)
+                daily, temp = _weather(market, year, month, cell)
                 ghi = round(daily * days(date), 4)
                 weather = dict(ghi_kwh_m2=str(ghi), weather_status="ok", t2m_c=str(temp))
                 self.weather[cell, date] = weather

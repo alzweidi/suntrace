@@ -3,17 +3,31 @@ import { finance, financeDefaults } from './finance.mjs'
 import { grid } from './study.mjs'
 const markets = ['US', 'UK']
 const preset = ['low', 'central', 'high']
+
+// apply these invented commitments only to the complete fictional us example.
+export const portfolioExample = Object.freeze({
+  ...financeDefaults,
+  haircut: 20,
+  compensation: 2,
+  variableCost: 3,
+  upfront: 2000000,
+  fixedCost: 30000,
+  horizon: 3,
+  degradation: 1,
+})
+
 function createInvestment(pick, title) {
   const saved = {}
   let market = 'US'
-  const fresh = (sites) => ({
-    a: { ...financeDefaults },
+  const fresh = (sites, inputs = financeDefaults) => ({
+    a: { ...inputs },
     keys: new Set(sites.map((s) => s.key)),
     hub: '0',
   })
   function render(pool, context = {}, target = null) {
     if (target) market = pool.find((s) => s.key === target.key)?.market ?? market
     const sites = pool.filter((s) => s.market === market)
+    const example = market === 'US' && sites.length === 3 && sites.every((s) => s.synthetic)
     const symbol = market === 'US' ? '$' : '£'
     const money = (x, d = 0) =>
       x == null
@@ -28,7 +42,7 @@ function createInvestment(pick, title) {
         recovery: target.share,
       })
     }
-    const state = (saved[market] ??= fresh(sites))
+    const state = (saved[market] ??= fresh(sites, example ? portfolioExample : financeDefaults))
     const { a, keys } = state
     const input = (
       id,
@@ -47,11 +61,12 @@ function createInvestment(pick, title) {
   <div class="f-assumptions">
   <section class="card study-card">
     <div class="study-head"><h2>Assumptions</h2><button class="link" id="f-reset">Reset</button></div>
+    ${example ? '<div class="study-tools"><button class="link" id="f-example">Load three-site example</button></div>' : ''}
     <details id="f-sites"><summary></summary>
     <div class="study-tools"><button class="link" id="f-all">All</button><button class="link" id="f-one">First only</button><button class="link" id="f-priority">Priority only</button></div>
     ${sites.map((s, i) => `<div class="site-choice"><input id="f-site-${i}" type="checkbox" ${keys.has(s.key) ? 'checked' : ''} value="${i}"><label for="f-site-${i}">${esc(title(s))}</label><button type="button" data-row="${i}" aria-label="Investigate ${esc(title(s))}">View</button></div>`).join('')}
     </details>
-    <p class="caption">Only sites that pass the pricing checks. This set can include signals without two usable peer comparisons.</p>
+    <p class="caption">${example ? 'Copper Finch passed both peer checks. Cinder Bench and Saltbush Flats lack enough neighbours. Their gaps remain hypothetical.' : 'Only sites that pass the pricing checks. Their gaps remain hypothetical.'}</p>
     <label class="f-price">Price per MWh<select id="f-mode"></select></label>
     <div id="f-custom-field">${input('custom', 'Custom price', per, null, null)}</div><p class="caption" id="f-source"></p>
     <div class="f-fields">
@@ -80,6 +95,11 @@ function createInvestment(pick, title) {
       saved[market] = fresh(sites)
       render(pool, context)
     }
+    if (example)
+      $('#f-example').onclick = () => {
+        saved[market] = fresh(sites, portfolioExample)
+        render(pool, context)
+      }
     const selection = () => sites.filter((s) => keys.has(s.key))
     const boxes = Array.from(container.querySelectorAll('#f-sites input'))
     boxes.forEach(
@@ -198,17 +218,25 @@ function createInvestment(pick, title) {
       const max = Math.max(1, ...bridge.map((b) => Math.abs(b[1])))
       const recovery = r.breakEvenRecovery
       const amount = (x) => (x == null ? 'No positive margin' : x > 100 ? 'Above 100%' : pct(x))
+      const depends = r.npv > 0 && r.oneOffNpv < 0
+      const repeat = a.horizon === 1
+        ? 'One eight-month window. The two present values coincide.'
+        : `The repeat case assumes ${a.horizon} January–August windows. A single delivery window still incurs all ${a.horizon} annual costs.`
+      const exposure = list.length > 1
+        ? `<p class="caption">${list.length} sites · ${risk.cells} weather ${risk.cells === 1 ? 'cell' : 'cells'}. At a ±${fmt(a.stress, 2)}% shock, year-one sales standard deviation is <strong id="f-independent">${money(risk.independentSD)}</strong> for independent sites and <strong id="f-shared">${money(risk.sharedSD)}</strong> for sites moving together within each cell.</p>`
+        : ''
       out.innerHTML = `<section class="card study-card">
     <div class="kicker">Illustrative scenario · ${currency}</div>
-    <h2>What would recovery be worth?</h2>
+    <h2>${depends ? 'The investment needs repeat delivery' : 'What would recovery be worth?'}</h2>
     <div class="finance-kpi" aria-live="polite">
     ${stat('Year 1 gross sales', money(r.gross), 'f-gross')}${stat('Net present value', money(r.npv), 'f-npv')}${stat('If it never repeats', money(r.oneOffNpv), 'f-once')}</div>
-    <div class="f-caveat">${a.horizon === 1 ? 'One eight-month window. The two present values coincide.' : `Repeats the eight-month window for ${a.horizon} years. The no-repeat case keeps every fixed cost and only the first window’s delivery.`} If nothing can be recovered, NPV is <strong id="f-no-delivery">${money(zero)}</strong>.</div>
+    <div class="f-caveat">${repeat} With no recovery, NPV is <strong id="f-no-delivery">${money(zero)}</strong>.</div>
+    ${exposure}
     <div class="finance-risk">
       <div><h3>From gap to sale</h3>${line('Estimated gap', fmt(r.gap, 1) + ' MWh')}${line('Assumed recovery', fmt(r.recovered, 1) + ' MWh')}${line('Export blocked', fmt(r.blocked, 1) + ' MWh')}${line('Delivered', fmt(r.energy, 1) + ' MWh')}</div>
       <div><h3>Break-even conditions</h3>${line('Upfront limit', r.breakEvenUpfront == null ? 'Infeasible' : money(r.breakEvenUpfront))}${line('Flat rate per MWh', money(r.breakEvenPrice, 2))}${line('Recovery needed', amount(recovery))}</div>
     </div>
-    <p class="caption">Each threshold changes one input at a time. Costs start at zero, so enter them before comparing projects. A non-positive margin rules out a profitable recovery share. No positive volume means there is no unique break-even rate.</p>
+    <p class="caption">Each threshold changes one input at a time. The model assumes ${money(a.upfront)} upfront and ${money(a.fixedCost)} per year for the selection. ${r.breakEvenPrice == null ? 'No delivery means there is no unique break-even rate.' : recovery == null ? 'A non-positive margin rules out a profitable recovery share.' : 'Check dispatch and contract terms before relying on these figures.'}</p>
     </section>
     <section class="card study-card"><h2>First-year cash flow</h2>
     <div class="cash-bars">${bridge.map(([name, v]) => `<div><span>${name}</span><i aria-hidden="true"><b style="width:${(100 * Math.abs(v)) / max}%;background:${v < 0 ? '#bc531b' : '#2069b4'}"></b></i><strong>${money(v)}</strong></div>`).join('')}</div>

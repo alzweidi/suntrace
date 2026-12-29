@@ -7,18 +7,53 @@ not establish that a plant has a fault or that an intervention can recover
 electricity. Gross value, operating margin and discounted cash flow are
 separate hypothetical results.
 
-## Start with the downside
+## Would a $2 million intervention pay back?
 
-1. Set recovery to zero. Gross value should be zero. Upfront and annual
-   commitments still count against the project.
-2. Set compensation per MWh equal to the flat price and leave incentives
-   and variable costs at zero. Any extra sales would replace compensation
-   of equal value, so operating margin is zero.
-3. Enter a longer horizon. Compare the result with the case where only the
-   first January–August window contributes energy. If the investment needs
-   the gap to recur, investigate that assumption before relying on the NPV.
+Choose **Finance → US → Load three-site example**. Every figure is invented.
+The same assumptions produce **+$1,243,112** if the shortfall recurs in
+three January–August windows and **−$872,927** if recovery is possible
+only in the first window. In both cases the annual costs run for three years.
 
-## Worked example
+| Fictional site | Weather cell | Estimate, MWh | Observed, MWh | Gap, MWh |
+| --- | --- | ---: | ---: | ---: |
+| Copper Finch | East | 85,634.62 | 64,592 | 21,042.62 |
+| Cinder Bench | West | 117,919.40 | 87,746 | 30,173.40 |
+| Saltbush Flats | West | 145,818.76 | 104,125 | 41,693.76 |
+| Total | Two cells | 349,372.78 | 256,463 | 92,909.78 |
+
+Copper Finch passes the peer tests. Cinder Bench and Saltbush Flats have
+just one neighbour each. Their inclusion tests what happens if unresolved
+signals are assigned recoverable volume. Choose **Priority only** in the
+site selector to exclude them while holding the portfolio costs fixed.
+
+1. Recover 50% of the estimated gap. Dispatch restrictions block 20% of
+   that recovery, leaving 37,163.91 MWh for sale at $40/MWh.
+2. Gross sales of $1,486,556 fall to $1,300,737 of margin after $2/MWh of
+   forgone compensation and $3/MWh of variable costs. Incentives are zero.
+3. Deduct $30,000 per year. In the repeat case, reduce delivered MWh by
+   1% each subsequent year. Discount year-end net cash flows at 8% and
+   subtract $2 million upfront. Calculations retain unrounded values.
+
+| Change one assumption | NPV | Interpretation |
+| --- | ---: | --- |
+| Repeat case | +$1,243,112 | The upfront spending limit is $3,243,112. |
+| 10% lower estimate throughout | −$5,482 | A small revision to expected output erases the surplus. |
+| One delivery window | −$872,927 | All three years of fixed costs still apply. |
+| One-year term | −$823,392 | Only one year of fixed costs applies. |
+| Zero recovery | −$2,077,313 | Only the upfront and committed costs remain. |
+
+The two western sites account for 77.35% of the gap. Under the illustrative
+10% sunlight stress, the standard deviation of first-year sales rises from
+$233,242 with independent sites to $313,721 with common weather within
+each cell. Moving all three together gives $395,270. These differences
+describe assumed dependence. There is no measured probability of recurrence.
+
+**Reset** restores one window and zero costs for the current market.
+**Load three-site example** restores the US assumptions and selection.
+**Explore cash flows** on a single site uses its current price and recovery
+with one window and zero costs. Switching markets preserves separate settings.
+
+## A smaller example to check by hand
 
 Every number in this example is invented. Use a single currency throughout.
 
@@ -148,11 +183,13 @@ node --test tests/finance.test.mjs
 ```
 
 The browser module `src/web/finance.mjs` exports `finance(details, options)`
-and `financeDefaults`. The default illustration uses a central price,
+and `financeDefaults`. The calculation defaults use a central price,
 50% recovery, 0% haircut, 8% discount, one window, 0% degradation,
 10% stress and zero costs, incentives and compensation. They are editable
-assumptions. The tests use invented records and the two fictional example
-markets. They do not require an operator account or a network connection.
+assumptions. The opening US example overrides these defaults with
+`portfolioExample` in `src/web/investment.mjs`. The tests independently
+recalculate its discounted cash flows and three weather sensitivities
+using the generated monthly records. They require no network connection.
 
 A commercial assessment would require interval meters, feasible output,
 dispatch and export limits, the actual settlement terms, curtailment

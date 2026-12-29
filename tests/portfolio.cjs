@@ -68,7 +68,7 @@ async function inspectSites(page) {
     }
     return { sites: sites.length, drawers }
   })
-  assert.equal(result.sites, 18)
+  assert.equal(result.sites, 20)
   assert.ok(result.drawers >= 16 * 8)
   return result
 }
