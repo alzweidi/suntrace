@@ -77,6 +77,14 @@ async function checkLayout(p) {
     assert.deepEqual(issues, [], width + 'px ' + issues)
   }
 }
+async function scenarioCsv(p) {
+  const csv = p.waitForEvent('download')
+  await p.click('#f-export')
+  const file = await csv
+  const rows = readFileSync(await file.path(), 'utf8')
+  await file.delete()
+  return rows
+}
 async function checkFinance(p) {
   const read = (id) => p.locator('#f-' + id).innerText()
   await p.click('#to-finance')
@@ -109,10 +117,7 @@ async function checkFinance(p) {
   assert.equal(await read('npv'), await read('once'))
   await p.click('#f-example')
   assert.equal(await read('npv'), '$1,243,112')
-  const csv = p.waitForEvent('download')
-  await p.click('#f-export')
-  const file = await csv
-  const rows = readFileSync(await file.path(), 'utf8')
+  const rows = await scenarioCsv(p)
   const parts = rows
     .split('\r\n')
     .filter((row) => row.startsWith('"US-DEMO-'))
@@ -122,12 +127,36 @@ async function checkFinance(p) {
   assert.equal(Math.round(parts.reduce((sum, row) => sum + Number(row[4]), 0)), 1486556)
   assert.match(rows, /Fictional sites · hypothetical only","USD/)
   assert.doesNotMatch(rows, /UK-DEMO-/)
-  await file.delete()
+  assert.match(rows, /"breakEvenUpfront","3243112\./)
   await p.click('#to-investigation')
   await p.click('#open-finance')
   assert.match(await read('sites'), /1 of 3/)
   assert.equal(await p.inputValue('#f-horizon'), '1')
   assert.equal(await p.inputValue('#f-upfront'), '0')
+  const central = await read('gross')
+  await p.selectOption('#f-mode', 'custom')
+  assert.equal(await p.inputValue('#f-custom'), '40')
+  assert.equal(await read('gross'), central)
+  await p.fill('#f-custom', '')
+  assert.match(await read('out'), /Scenario paused/)
+  assert.ok(await p.isDisabled('#f-export'))
+  await p.fill('#f-custom', '0')
+  await p.selectOption('#f-mode', 'low')
+  await p.selectOption('#f-mode', 'custom')
+  assert.equal(await p.inputValue('#f-custom'), '0')
+  assert.equal(await read('gross'), '$0')
+  await p.click('#f-example')
+  await p.click('#f-advanced summary')
+  await p.fill('#f-haircut', '100')
+  const blocked = await scenarioCsv(p)
+  for (const [name, status] of [
+    ['breakEvenUpfront', 'Infeasible'],
+    ['breakEvenPrice', 'Unavailable'],
+    ['breakEvenRecovery', 'No positive margin'],
+  ]) {
+    assert.ok((await read('out')).includes(status), name)
+    assert.ok(blocked.includes('"' + name + '","' + status + '"'), name)
+  }
 }
 async function run(engine) {
   const browser = await engine.launch()

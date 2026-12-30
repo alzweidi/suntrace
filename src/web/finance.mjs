@@ -174,6 +174,21 @@ function validate(details, a) {
   }
 }
 
+// add per-mwh rates at a common decimal scale before testing the sign.
+// this keeps 0.30 − 0.10 − 0.20 at zero without discarding small genuine margins.
+function sumRates(...rates) {
+  const terms = rates.map((rate) => {
+    requireValid(Number.isFinite(rate), 'The scenario is outside the numeric range.')
+    const [digits, exponent] = rate.toExponential().split('e')
+    const [whole, fraction = ''] = digits.split('.')
+    return { amount: BigInt(whole + fraction), power: Number(exponent) - fraction.length }
+  })
+  const scale = Math.min(...terms.map((term) => term.power))
+  let sum = 0n
+  for (const { amount, power } of terms) sum += amount * 10n ** BigInt(power - scale)
+  return Number(`${sum}e${scale}`)
+}
+
 // price above-estimate months as signed offsets. a stressed site with no remaining
 // period gap contributes no incremental energy. the original screen stays fixed.
 function siteFlow(site, a, base, shift) {
@@ -196,7 +211,7 @@ function siteFlow(site, a, base, shift) {
   const incentives = energy * a.incentive
   const foregone = energy * a.compensation
   const variable = energy * a.variableCost
-  const unitMargin = unitPrice + a.incentive - a.compensation - a.variableCost
+  const unitMargin = sumRates(unitPrice, a.incentive, -a.compensation, -a.variableCost)
   const margin = energy ? energy * unitMargin : 0
   const fullRecoveryMargin = gap * (1 - a.haircut / 100) * unitMargin
   return {
@@ -284,7 +299,7 @@ function discountedFlows(base, a, { windows, volumeFactor, fixedPV }) {
   }
   const costs = a.upfront + fixedPV
   const contribution = base.margin * volumeFactor - fixedPV
-  const perMWh = a.compensation + a.variableCost - a.incentive
+  const perMWh = sumRates(a.compensation, a.variableCost, -a.incentive)
   const maximumPV = base.fullRecoveryMargin * volumeFactor
   return {
     net: years[1].net,

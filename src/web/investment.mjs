@@ -3,6 +3,11 @@ import { finance, financeDefaults } from './finance.mjs'
 import { grid } from './study.mjs'
 const markets = ['US', 'UK']
 const preset = ['low', 'central', 'high']
+const missingThresholds = {
+  breakEvenUpfront: 'Infeasible',
+  breakEvenPrice: 'Unavailable',
+  breakEvenRecovery: 'No positive margin',
+}
 
 // apply these invented commitments only to the complete fictional us example.
 export const portfolioExample = Object.freeze({
@@ -38,7 +43,7 @@ function createInvestment(pick, title) {
       saved[market] = fresh(sites.filter((s) => s.key === target.key))
       Object.assign(saved[market].a, {
         mode: target.mode,
-        custom: target.custom,
+        custom: target.custom === '' ? null : target.custom,
         recovery: target.share,
       })
     }
@@ -217,7 +222,8 @@ function createInvestment(pick, title) {
       ]
       const max = Math.max(1, ...bridge.map((b) => Math.abs(b[1])))
       const recovery = r.breakEvenRecovery
-      const amount = (x) => (x == null ? 'No positive margin' : x > 100 ? 'Above 100%' : pct(x))
+      const amount = (x) =>
+        x == null ? missingThresholds.breakEvenRecovery : x > 100 ? 'Above 100%' : pct(x)
       const depends = r.npv > 0 && r.oneOffNpv < 0
       const repeat = a.horizon === 1
         ? 'One eight-month window. The two present values coincide.'
@@ -234,7 +240,7 @@ function createInvestment(pick, title) {
     ${exposure}
     <div class="finance-risk">
       <div><h3>From gap to sale</h3>${line('Estimated gap', fmt(r.gap, 1) + ' MWh')}${line('Assumed recovery', fmt(r.recovered, 1) + ' MWh')}${line('Export blocked', fmt(r.blocked, 1) + ' MWh')}${line('Delivered', fmt(r.energy, 1) + ' MWh')}</div>
-      <div><h3>Break-even conditions</h3>${line('Upfront limit', r.breakEvenUpfront == null ? 'Infeasible' : money(r.breakEvenUpfront))}${line('Flat rate per MWh', money(r.breakEvenPrice, 2))}${line('Recovery needed', amount(recovery))}</div>
+      <div><h3>Break-even conditions</h3>${line('Upfront limit', r.breakEvenUpfront == null ? missingThresholds.breakEvenUpfront : money(r.breakEvenUpfront))}${line('Flat rate per MWh', money(r.breakEvenPrice, 2))}${line('Recovery needed', amount(recovery))}</div>
     </div>
     <p class="caption">Each threshold changes one input at a time. The model assumes ${money(a.upfront)} upfront and ${money(a.fixedCost)} per year for the selection. ${r.breakEvenPrice == null ? 'No delivery means there is no unique break-even rate.' : recovery == null ? 'A non-positive margin rules out a profitable recovery share.' : 'Check dispatch and contract terms before relying on these figures.'}</p>
     </section>
@@ -304,6 +310,7 @@ function createInvestment(pick, title) {
         ['Output', 'Value'],
         ['noDeliveryNpv', zero],
         ...Object.entries(r).filter(([, v]) => typeof v === 'number'),
+        ...Object.entries(missingThresholds).filter(([key]) => r[key] == null),
         ...Object.entries(r.risk),
         ...(sites.every((s) => s.synthetic)
           ? [

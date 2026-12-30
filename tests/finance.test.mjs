@@ -131,6 +131,33 @@ test('zero recovery, zero dispatch headroom and a compensated gap are distinct',
   assert.ok(finance([site()], { upfront: 20000 }).breakEvenRecovery > 100)
 })
 
+test('decimal rates that cancel leave no residual profit or loss', () => {
+  for (const options of [
+    { custom: 0.3, compensation: 0.1, variableCost: 0.2 },
+    { custom: 0.1, incentive: 0.2, compensation: 0.3 },
+    { custom: -0.1, incentive: 0.3, variableCost: 0.2 },
+    { custom: 3e-9, compensation: 1e-9, variableCost: 2e-9 },
+  ]) {
+    const r = finance([site()], { mode: 'custom', ...options })
+    assert.equal(r.margin, 0)
+    assert.equal(r.npv, 0)
+    assert.equal(r.breakEvenUpfront, 0)
+    assert.equal(r.breakEvenPrice, options.custom)
+    assert.equal(r.breakEvenRecovery, null)
+    assert.equal(r.risk.sharedNpvSD, 0)
+  }
+})
+
+test('prices one representable step either side of break-even keep their sign', () => {
+  for (const custom of [0.29999999999999993, 0.30000000000000004]) {
+    const r = finance([site()], { mode: 'custom', custom, compensation: 0.1, variableCost: 0.2 })
+    assert.equal(Math.sign(r.margin), Math.sign(custom - 0.3))
+    assert.equal(Math.sign(r.npv), Math.sign(custom - 0.3))
+    assert.equal(r.breakEvenUpfront, custom < 0.3 ? null : r.npv)
+    assert.equal(r.breakEvenRecovery, custom < 0.3 ? null : 0)
+  }
+})
+
 test('the default assumes one window and no selling beyond August', () => {
   const f = finance([site()])
   assert.deepEqual(f.inputs, financeDefaults)
