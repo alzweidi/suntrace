@@ -116,3 +116,36 @@ class DisclosureAudit(unittest.TestCase):
         data["rehearsal"]["markets"]["UK"]["differences"]["calendar"]["lowPp"] = -27.2727272727
         with self.assertRaises(ValueError):
             verify.verify(data)
+
+    def test_paper_audit_checks_both_files_before_printing_results(self):
+        root = verify.DEFAULT.parent
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for name in ("verify.py", "reproduce.py", "evidence.json", "supplement.json"):
+                (folder / name).write_bytes((root / name).read_bytes())
+
+            def run_audit():
+                return subprocess.run(
+                    [sys.executable, "-B", str(folder / "reproduce.py")],
+                    text=True, capture_output=True, cwd=root,
+                )
+
+            ok = run_audit()
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertIn("3678/5000", ok.stdout)
+            extra = json.loads((folder / "supplement.json").read_bytes())
+            missing_uk = deepcopy(extra)
+            del missing_uk["audit"]["markets"]["UK"]
+            for name, changed in [
+                ("supplement.json", json.dumps(dict(extra, benchmark=[])).encode()),
+                ("supplement.json", json.dumps(missing_uk).encode()),
+                ("evidence.json", verify.DEFAULT.read_bytes() + b" "),
+            ]:
+                with self.subTest(file=name):
+                    target = folder / name
+                    target.write_bytes(changed)
+                    failed = run_audit()
+                    target.write_bytes((root / name).read_bytes())
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertEqual(failed.stdout, "")
+                    self.assertIn(name, failed.stderr)

@@ -1,5 +1,9 @@
 # Replay the comparison offline
 
+For the working paper, run `python3 -B research/reproduce.py` from the project root. This first checks the exact bytes of both JSON files against the SHA-256 digests for the edition. It then recomputes the selection statistics below and compares the shared counts in the supplement. A matching digest establishes which files were used. It does not validate meter readings or recreate the underlying site data.
+
+## Check the selection arithmetic separately
+
 Keep `verify.py` and `evidence.json` together. From the directory above `research`, run the following with Python 3.10 or later.
 
 ```sh
