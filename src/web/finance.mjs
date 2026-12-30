@@ -66,7 +66,7 @@ function agrees(left, right) {
 }
 
 function matchesReading(value, checked) {
-  // decimal 0.01 may acquire a few ulps when two json numbers are subtracted.
+  // subtraction can put a difference of exactly 0.01 just over the limit.
   const tolerance = 0.01 + Number.EPSILON * Math.max(1, Math.abs(value))
   return Number.isFinite(checked) && Math.abs(value - checked) <= tolerance
 }
@@ -189,8 +189,8 @@ function sumRates(...rates) {
   return Number(`${sum}e${scale}`)
 }
 
-// price above-estimate months as signed offsets. a stressed site with no remaining
-// period gap contributes no incremental energy. the original screen stays fixed.
+// months above the estimate offset shortfalls in other months. if the stress
+// test closes the gap for the whole period, there's nothing left to recover.
 function siteFlow(site, a, base, shift) {
   const shock = shift / 100
   const gap = Math.max(0, site.total.gap + shock * site.total.expected)
@@ -312,9 +312,8 @@ function discountedFlows(base, a, { windows, volumeFactor, fixedPV }) {
   }
 }
 
-// exact first two moments under the three illustrative weights. for each cell,
-// sum its sites in each state *before* measuring dispersion. across independent
-// cells variances add. the same calculation per site gives the comparison.
+// sites in one weather cell share the same shock. sum their cash flows
+// in each scenario, then add the variances of the independent cells.
 function exposure(states, volumeFactor) {
   const sites = states[1].rows
   const cells = new Map()

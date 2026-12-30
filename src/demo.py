@@ -71,7 +71,7 @@ AIR_TEMP = {
 
 def _weather(market, year, month, cell):
     daily = DAILY_SUN[market][month - 1]
-    # bounded variations leave the examples reproducible at every run.
+    # using the date keeps the weather the same each time the demo is built.
     daily *= 1 + (((year * 7 + month * 3) % 19) - 9) * 0.012
     temp = AIR_TEMP[market][month - 1] + ((year + month) % 7 - 3) * 0.5
     if cell == "DEMO_US_WEST":
@@ -98,7 +98,8 @@ def _response(key, year, month, n):
             return 0.74  # persistent shortfall with an incomplete ro series.
         if key == "UK-DEMO-09":
             return 1.08
-    # keep the injected six-month reduction auditable to rounding precision.
+    # the three historical responses have a median of 1 each month.
+    # that makes the 30% drop easy to check, allowing for rounding.
     if key == "US-DEMO-01" and 2023 <= year <= 2025:
         return 1 + ((year + month) % 3 - 1) * 0.046
     return 1 + ((year * (n + 2) + month * n) % 13 - 6) * 0.009
@@ -182,7 +183,7 @@ class _SyntheticSnapshot(Snapshot):
                     issued = f"{year}-{month+1:02}-18"
                     ro = str(round(amount * 0.993, 2))
                     if key == "UK-DEMO-08" and date == "2026-06":
-                        observed = ""  # a late primary batch cannot be filled from ro.
+                        observed = ""  # ro cannot fill a gap in the rego series.
                     if key == "UK-DEMO-02" and date == "2026-08":
                         ro = ""
                     self.certs[key, date] = _certificate("REGO", observed, issued)

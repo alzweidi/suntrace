@@ -5,7 +5,7 @@ import { finance, financeDefaults } from '../src/web/finance.mjs'
 import { portfolioExample } from '../src/web/investment.mjs'
 import { scenario } from '../src/web/scenario.mjs'
 
-// eight equal months make the equations inspectable without external files.
+// the default site falls short by 25 mwh a month, or 200 mwh over eight months.
 function site(id = 'a', cell = 'west', market = 'US', observations = Array(8).fill(75)) {
   const months = observations.map((observed, i) => ({
     month: '2026-0' + (i + 1),

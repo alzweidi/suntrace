@@ -24,8 +24,7 @@ def verify(month, record):
     expected = number(record["recalculated_mwh"])
     if observed is None or expected is None:
         return None
-    # spotcheck.py records 1 only after its raw-source assertions. require that
-    # result and independently check both values, including the 0.01 boundary.
+    # the source check must pass and both figures must agree to within 0.01 mwh.
     delta = max(
         abs(Decimal(str(month[field])) - Decimal(str(value)))
         for field, value in (("observed", observed), ("expected", expected))
@@ -103,8 +102,7 @@ def _verified_prices(snapshot, key, months, checks):
     rates = snapshot.price_inputs(key, months)
     if not rates:
         return None
-    # a missed or mismatched check for a worked case must not silently become
-    # an unchecked generic scenario. other qualifying leads have presets only.
+    # a preset price still requires every monthly check to pass for these cases.
     requires_check = (
         key in CASES[:2] or rates["reference"] or any((key, m["month"]) in checks for m in months)
     )
@@ -146,8 +144,7 @@ def _errors(totals):
 
 
 def _peer_metrics(results):
-    # matched samples for the local test. the full-cohort wapes cannot serve
-    # as comparators because some sites have fewer than five neighbours.
+    # compare all four errors on the same sites, excluding those without a local estimate.
     paired = [dict(r["total"], local=r["local"]["expected"]) for r in results if r["local"]]
     return dict(
         peerSites=len(paired),
