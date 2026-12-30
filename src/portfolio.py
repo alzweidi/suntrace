@@ -46,7 +46,7 @@ MEDIA = {
     "examples/finance.png": "c1a7e5be588d4e73ef47df4d5f23f2ef94ce07fefb0900e71f361bcd984ab7c1",
     "examples/peer-map.png": "14409b7731def1e2d5637c3028ef8085594b41db3f46ea3a787c9f938b2d1fb4",
     "examples/study.png": "afce26ab51c24dd3d585fdfc2afd175d3806ea7540164fd8cbabd95481379aaa",
-    "examples/walkthrough.mp4": "8d2b6700c1b7aa279063fcc1837d9d522a1c02703889b1bb21dfd90e1900ec39",
+    "examples/walkthrough.mp4": "7d831dc33a8503917344b37f8865999d0d510f6f52906b8a2a97be042ddcf88e",
 }
 SOURCES = (
     "README.md",
@@ -102,7 +102,7 @@ def esbuild():
 DISCLOSURES = {
     "evidence.json": "6263dc93ba252df2de2ae5672ea105bf95c83d193a870756ebcec57d638a118c",
     "supplement.json": "b394dd7cf5fefeba19c1bf90fe8e083eaeea1bfafd6b243685517a6f401670f7",
-    "Suntrace-paper.pdf": "b2f7b24866ec3befbf030e7a5546ddcde843622a92fd81ed487bbb0c4526e2be",
+    "Suntrace-paper.pdf": "232375f61a4d879cd1d71ac597af22e3340ef57355588e04412dc3f013ef940a",
 }
 
 
