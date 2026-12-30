@@ -5,7 +5,7 @@ from hashlib import sha256
 from math import isclose
 from pathlib import Path
 
-from verify import verify, unique, require
+from verify import require, unique, verify
 
 ROOT = Path(__file__).resolve().parent
 
@@ -111,6 +111,10 @@ if __name__ == "__main__":
     except (ValueError, OSError) as exc:
         raise SystemExit(f"Audit stopped. {exc}") from exc
     print(*checks, sep="\n")
-    print("Example: %.0f MWh, repeated NPV %.2f, once %.2f, break-even %.2f/MWh" % worked_case())
+    sold, repeated, once, price = worked_case()
+    print(
+        f"Example: {sold:.0f} MWh, repeated NPV {repeated:.2f}, "
+        f"once {once:.2f}, break-even {price:.2f}/MWh"
+    )
     for name, digest in FINGERPRINTS.items():
         print(digest, name)

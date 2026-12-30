@@ -1,8 +1,9 @@
 """check the fictional inputs, coverage rules and peer comparisons."""
 
 import json
-from pathlib import Path
 import unittest
+from itertools import pairwise
+from pathlib import Path
 from unittest.mock import patch
 
 from src.demo import DemoCatalog, _SyntheticSnapshot
@@ -61,7 +62,7 @@ class PortfolioDemo(unittest.TestCase):
             crossings = sum(
                 (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay)
                 for ring in area["rings"]
-                for (ax, ay), (bx, by) in zip(ring, ring[1:])
+                for (ax, ay), (bx, by) in pairwise(ring)
             )
             self.assertEqual(crossings % 2, 1, row["key"])
             for peer in self.catalog.detail(row["key"]).get("peers", []):
@@ -198,3 +199,30 @@ class SyntheticInputs(unittest.TestCase):
         self.assertLess(cloudy["observed"], 0.80 * cloudy["calendar"])
         self.assertLess(abs(cloudy["pct"]), 10)
         self.assertFalse(control["total"]["signal"])
+
+    def test_capacity_tolerance_and_last_reported_mounting_type(self):
+        snapshot = _SyntheticSnapshot()
+        key = "US-DEMO-01"
+        self.assertEqual(snapshot.inventory[key, "2026"]["technology"], "undisclosed")
+        self.assertIsNone(snapshot.identity_check(key, 2026))
+        history = snapshot.inventory[key, "2025"]
+        history["technology"] = "fixed"
+        self.assertEqual(snapshot.identity_check(key, 2026), "ambiguous_technology")
+        history["technology"] = "tracker"
+        reference = snapshot.inventory[key, "2026"]["mw"]
+        for tail, result in ((".001", None), (".0011", "capacity_change")):
+            history["mw"] = reference + tail
+            self.assertEqual(snapshot.identity_check(key, 2026), result)
+
+    def test_uk_location_and_commissioning_before_the_reference_years(self):
+        snapshot = _SyntheticSnapshot()
+        key = "UK-DEMO-01"
+        station = snapshot.sites[key]
+        station["commissioned"] = "2023-01-01"
+        self.assertEqual(snapshot.identity_check(key, 2026), "vintage_or_status")
+        station["commissioned"] = "2022-12-31"
+        for basis in ("postcode", "repd_reviewed"):
+            station["location_basis"] = basis
+            self.assertIsNone(snapshot.identity_check(key, 2026))
+        station["location_basis"] = "provisional"
+        self.assertEqual(snapshot.identity_check(key, 2026), "verify_location")

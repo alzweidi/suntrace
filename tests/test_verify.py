@@ -1,12 +1,12 @@
 """the disclosure companion must run away from the application and private files."""
 
-from copy import deepcopy
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
+from pathlib import Path
 
 from research import verify
 
@@ -29,7 +29,7 @@ class DisclosureAudit(unittest.TestCase):
                     [sys.executable, "-I", "-B", script, *args],
                     cwd=root,
                     text=True,
-                    capture_output=True,
+                    capture_output=True, check=False,
                 )
 
             ok = run(sample)
@@ -57,7 +57,7 @@ class DisclosureAudit(unittest.TestCase):
         self.assertEqual(tied, (0.0, 0.0))
         self.assertIsNone(undefined)
         draws = [undefined, tied] + [(-i, i) for i in range(1, 40)]
-        summary = dict(draws=41, valid=40, reversals=39, allDelta=[-39, -1], supportedDelta=[0, 38])
+        summary = {"draws": 41, "valid": 40, "reversals": 39, "allDelta": [-39, -1], "supportedDelta": [0, 38]}
         self.assertEqual(verify.replay(summary, draws, draws=41), "39/40")
         with self.assertRaises(ValueError):
             verify.replay(dict(summary, supportedDelta=[1, 39]), draws, draws=41)
@@ -127,7 +127,7 @@ class DisclosureAudit(unittest.TestCase):
             def run_audit():
                 return subprocess.run(
                     [sys.executable, "-B", str(folder / "reproduce.py")],
-                    text=True, capture_output=True, cwd=root,
+                    text=True, capture_output=True, check=False, cwd=root,
                 )
 
             ok = run_audit()
@@ -137,7 +137,7 @@ class DisclosureAudit(unittest.TestCase):
             missing_uk = deepcopy(extra)
             del missing_uk["audit"]["markets"]["UK"]
             for name, changed in [
-                ("supplement.json", json.dumps(dict(extra, benchmark=[])).encode()),
+                ("supplement.json", json.dumps({**extra, "benchmark": []}).encode()),
                 ("supplement.json", json.dumps(missing_uk).encode()),
                 ("evidence.json", verify.DEFAULT.read_bytes() + b" "),
             ]:

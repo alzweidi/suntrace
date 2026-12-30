@@ -246,23 +246,24 @@ para(
 )
 title("What counts as a site")
 para(
-    "The US sample starts with 1,303 plants in the preliminary September 2026 release of the "
-    "Energy Information Administration’s generation survey. Output is net photovoltaic "
-    "generation. Plant inventories must show consistent capacity and mounting type across the "
-    "relevant years. Plants with evidence of storage or mixed generation are excluded [1]."
+    "The preliminary September 2026 EIA survey covers 1,303 plants in the US sample. "
+    "Output is net photovoltaic generation. Plants must report monthly, with no mixed "
+    "generation or storage, and each year’s capacity must be within 0.001 MW of the value "
+    "in the review year. Mounting type must be consistent through 2025. The 2026 inventory does not "
+    "report it [1]."
 )
 para(
-    "The UK sample starts with 552 registered stations. A station can represent one phase of "
-    "a development. Output is the energy covered by Ofgem’s Renewable Energy Guarantees of "
-    "Origin (REGOs) for the month of generation. Certificates issued later can change an "
-    "earlier observation. Multi-month batches are never split between months. An unresolved "
-    "batch makes that month unusable [2, 3]."
+    "The UK sample starts with 552 stations. Each needs a usable postcode or a reviewed "
+    "planning location. A station may cover only one phase of a development. The register "
+    "cannot establish historical capacity stability. Ofgem’s Renewable Energy Guarantees "
+    "of Origin (REGOs) count towards the month of generation. Multi-month batches are "
+    "never split. An unresolved batch makes the month unusable [2, 3]."
 )
 para(
-    "Each site needs at least 5 MW of capacity and 32 readings covering the same eight months "
-    "in four successive years. Historical output must be positive. A reported zero in the "
-    "review period remains an observation. A missing reading cannot stand in for zero. Output "
-    "above 102% of continuous nameplate generation fails a check on units."
+    "Both samples require at least 5 MW, operation before the first reference year and 32 "
+    "monthly readings across four January–August windows. Historical output must be positive. "
+    "A reported zero in the review period remains an observation. A missing reading rules "
+    "out the window. Output above 102% of continuous nameplate generation fails a units check."
 )
 title("Expected monthly generation")
 para(
@@ -288,8 +289,8 @@ para(
     "adds no energy to the estimate."
 )
 para(
-    "For the temperature check, multiply each historical ratio by (1 – 0.004 × ΔT) before "
-    "taking the median. Here ΔT is the current monthly air temperature minus its historical "
+    "For the temperature check, multiply each historical ratio by (1 – 0.004 × <i>dT</i>) before "
+    "taking the median. Here <i>dT</i> is the current monthly air temperature minus its historical "
     "counterpart in °C. The coefficient is an assumption. The period shortfall must remain at "
     "least 20% under this adjustment and each of the two local comparisons."
 )

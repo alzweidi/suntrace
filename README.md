@@ -2,9 +2,9 @@
 
 by abedalaziz alzweidi
 
-suntrace flags solar sites for review when output falls persistently below a sunlight-based estimate.
+suntrace checks monthly solar output against the same site’s history, adjusted for sunlight. then it asks whether nearby sites saw a similar drop.
 
-across 797 eligible sites, the uk had the higher priority review rate. count only sites with enough comparable neighbours and the us leads. **the shortlist stays the same at five us and ten uk sites.**
+of 797 eligible sites, five us plants and ten uk stations reached priority review. the uk had the higher rate overall. restrict the comparison to sites with enough neighbours and the us leads. **the same fifteen sites appear on both lists.**
 
 [offline demo](Suntrace.html) · [69-second walkthrough](examples/walkthrough.mp4) · [working paper](research/Suntrace-paper.pdf) · [reproduce the figures](#check-the-result)
 
@@ -14,7 +14,7 @@ on github, follow the offline demo link and choose **download raw file**. open t
 
 ## where the ranking changes
 
-to qualify for priority review, a site must pass reporting checks and show a persistent shortfall. the gap must remain at least 20% under three tests covering temperature, neighbours within 75 km and neighbours within 100 km.
+a site needs at least five comparable neighbours within 75 km and again within 100 km. a shortfall must survive both local comparisons as well as the reporting and temperature checks.
 
 in january–august 2026, just 24% of eligible us plants had both comparisons, against 98% of uk stations.
 
@@ -25,9 +25,9 @@ in january–august 2026, just 24% of eligible us plants had both comparisons, a
 
 of the 330 us plants missing a comparison, 256 had fewer than five eligible neighbours within 75 km. the other 74 fell short once neighbours had to match on mounting type and balancing authority. uk neighbours had to be in the same constituent nation.
 
-**try a different rule.** in **study**, keep the radii at 75 and 100 km and lower the minimum from five neighbours to three. one more us plant qualifies for review, but the comparison group more than doubles. the us share falls to 6 / 220 = 2.73%, just below the uk’s 2.82%. the ranking reverses under six of the ten rules tested.
+in **study**, keep the radii at 75 and 100 km and lower the minimum from five neighbours to three. one more us plant qualifies for review, but the comparison group more than doubles. the us share falls to 6 / 220 = 2.73%, just below the uk’s 2.82%. the ranking reverses under six of the ten rules tested.
 
-**could missing comparisons explain the uk lead overall?** under the original rule, 23 sites reached the peer checks. fifteen passed, one failed and seven remained unresolved. even if all six unresolved us cases passed, the us share would reach only 11 / 436 = 2.52%, below the uk’s observed 2.77%. this bound holds the earlier screening decisions fixed.
+under the original rule, 23 sites reached the peer checks. **only one failed an observed test.** fifteen passed and seven lacked enough evidence for a decision. even if all six unresolved us cases passed, the us share would reach only 11 / 436 = 2.52%, below the uk’s observed 2.77%. this bound holds the earlier screening decisions fixed.
 
 the two countries use different reporting systems. these review rates describe a selected sample and cannot tell us how often solar equipment fails.
 
@@ -39,20 +39,27 @@ run the audit from the project root with python 3.11 or later. it uses only the 
 python3 -B research/reproduce.py
 ```
 
-the [audit notes](research/AUDIT.md) explain how to check the bounds and test how much the result depends on geography.
+the audit checks both input files against the digests for this edition, then replays the calculations. two [sensitivity checks](research/AUDIT.md) ask how much the result depends on geography.
 
 - remove one weather cell at a time and reselect neighbours. the 2026 reversal survives all 215 deletions.
 - resample whole cells with replacement and keep the original neighbours. the reversal survives 3,678 of 5,000 draws. this tests sensitivity to the weight of each cell.
 
 the [counts](research/evidence.json) and [supplement](research/supplement.json) let you check the arithmetic, including the supplied changes after reselection. you cannot reconstruct the peer groups or authenticate meter readings from these files. raw records, site names and review notes stay private.
 
-**does the screen beat a simple ranking?** in the [historical replay](research/Suntrace-paper.pdf), all three us sites with the largest percentage shortfalls in 2025 fell short again in 2026. two of the three priority sites did. each site in the simple ranking recorded a zero. when a follow-up check required positive output every month, only the two priority cases qualified. a zero can reflect a real outage.
+**does the screen beat a simple ranking?** in the [historical replay](research/Suntrace-paper.pdf), all three us sites with the largest percentage shortfalls in 2025 fell short again in 2026. two of the three priority sites did. each site in the simple ranking recorded a zero. requiring positive output in every follow-up month reverses the result. that condition was added after examining the outcomes. a zero can reflect a real outage.
 
 the working paper has not been peer reviewed.
 
 ## follow one site
 
-at [copper finch](examples/demo-preview.png), select july. divide july output by july sunlight for each of the previous three years. multiply the median ratio by this july’s sunlight to get the estimate. months above estimate offset those below it. the initial screen requires a shortfall of at least 20% overall and at least 15% in six or more of the eight months.
+select july at [copper finch](examples/demo-preview.png), the fictional plant that opens the demo. divide output by irradiation for each of the three previous july readings. the middle ratio comes from 2025. multiply it by the july 2026 irradiation to see how the estimate was made.
+
+```text
+estimated output    (12,867 ÷ 218.6368) × 238.4272  =  14,031.69 megawatt-hours
+estimated gap        14,031.69 − 9,822              =   4,209.69 megawatt-hours
+```
+
+one month cannot put a site on the shortlist. the initial screen requires a shortfall of at least 20% overall and at least 15% in six or more of the eight months. months above the estimate offset shortfalls elsewhere.
 
 - on the [map](examples/peer-map.png), remove each neighbour in turn. the adjusted gap stays between 22.36% and 23.81%.
 - switch to willow reach to check uk certificate coverage. the ro series cross-checks the rego figure. adding them would double-count electricity.
@@ -105,6 +112,6 @@ the browser tests cover the worked cases, both years and all ten rules. two opti
 
 ## licence
 
-the [licence](LICENSE) permits personal study, non-commercial research and teaching, independent verification and private evaluation. **commercial use requires a separate written agreement and payment of the agreed fee.** contact [alzweidi](https://github.com/alzweidi) for terms.
+suntrace is source-available under an [evaluation and non-commercial research licence](LICENSE). you can run it for personal study, non-commercial teaching, independent verification and private evaluation within those terms. **commercial use requires a separate written agreement and payment of the agreed fee.** redistribution and public hosting require prior written permission except where the licence allows them. contact [alzweidi](https://github.com/alzweidi) for terms.
 
 [geist](src/GEIST-LICENSE.txt), [lucide](src/LUCIDE-LICENSE.txt) and [natural earth](BASEMAP.md) retain their own terms. the working paper lists the data sources and acknowledgements.
