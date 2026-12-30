@@ -578,9 +578,6 @@ legend {
   }
 }
 @media (max-width: 935px) {
-  #mask span {
-    display: none;
-  }
   .tools .btn {
     padding-inline: 9px;
   }
@@ -621,9 +618,6 @@ legend {
   .view-tabs button {
     font-size: 13px;
   }
-  .tools #mask span {
-    display: inline;
-  }
   #identity h1 {
     max-width: 66%;
   }
@@ -660,9 +654,6 @@ legend {
   }
 }
 @media (max-width: 605px) {
-  .tools #mask span {
-    display: none;
-  }
   #identity {
     padding: 16px 0 79px;
   }

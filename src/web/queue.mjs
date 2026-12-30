@@ -102,13 +102,10 @@ function order(a, b, k) {
 function createQueue(selectSite) {
   let rows = [],
     reviews = {},
-    expanded = false,
-    masked = false
+    expanded = false
   let f = defaults()
   const area = $('#queue')
-  function render(entries, logs, hidden) {
-    if (masked !== hidden) f.search = ''
-    masked = hidden
+  function render(entries, logs) {
     rows = entries
     reviews = logs
     const num = (condition) => fmt(rows.filter((r) => includes(r, condition)).length)
@@ -119,7 +116,7 @@ function createQueue(selectSite) {
    <span class="date">${icon('calendar-days', 16)}Jan – Aug 2026</span></div>
    <div class="card desk">
    <div class="list-tools">
-   <label class="search-box">${icon('search', 18)}<input type="search" id="search" aria-label="Search sites" placeholder="${masked ? 'Search case or country' : 'Search site, region or ID'}" value="${esc(f.search)}" autocomplete="off"></label>
+   <label class="search-box">${icon('search', 18)}<input type="search" id="search" aria-label="Search sites" placeholder="Search site, region or ID" value="${esc(f.search)}" autocomplete="off"></label>
    ${select('market', 'Market', [
      ['all', 'US & UK'],
      ['US', 'United States'],
@@ -192,7 +189,7 @@ function createQueue(selectSite) {
            const priceText = s.canPrice
              ? `${s.market === 'US' ? '$' : '£'}${fmt(central(s))}`
              : 'Withheld'
-           return `<button class="queue-row" data-key="${esc(masked ? s.id : s.key)}" data-index="${i}">
+           return `<button class="queue-row" data-key="${esc(s.key)}" data-index="${i}">
            <span class="site-col">${flag(s.market)}<span><strong>${esc(s.label)}</strong><small>${esc(s.id)}${s.region ? ` · ${esc(s.region)}` : ''}</small></span></span>
            <span class="mw-col"><span class="sr-only">MW </span>${s.capacity == null ? 'N/A' : fmt(s.capacity, 1)}</span>
            <span class="gap-col"><span class="sr-only">Energy gap </span>${included ? fmt(s.gap) : 'N/A'}<small>MWh</small></span>
@@ -220,7 +217,7 @@ function createQueue(selectSite) {
     }
     const reset = () => {
       f = defaults()
-      render(rows, reviews, masked)
+      render(rows, reviews)
       $('#search').focus({ preventScroll: true })
     }
     $('#clear-filters').onclick = reset

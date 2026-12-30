@@ -39,38 +39,27 @@ const getStatus = (s) => {
 const demo = globalThis.suntraceDemo
 const scratch = new Map()
 async function request(path, body) {
-  if (demo) {
+  if (!demo) throw new Error('Open the complete offline file, Suntrace.html.')
+  if (!body) {
     if (path === '/report.json') return demo.report
     if (path === '/locations.json') return demo.locations
     if (path === '/queue.json') return demo.queue
     if (path === '/metrics.json') return demo.metrics
-    if (path.startsWith('/site/')) return demo.sites[path.slice(6)]
     if (path === '/reviews.json')
       return Object.fromEntries([...scratch].map(([key, list]) => [key, list[0]]))
-    const key = path.slice(9)
-    const history = scratch.get(key) || []
-    if (!body) return history
-    const event = { ...body, key, revision: history.length + 1, updated: new Date().toISOString() }
-    scratch.set(key, [event, ...history])
-    return event
   }
-  const r = await fetch(
-    path,
-    body
-      ? {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }
-      : {},
-  )
-  if (!r.ok) {
-    const message = (await r.json().catch(() => ({}))).error
-    throw Object.assign(new Error(message || 'The local data could not be loaded.'), {
-      status: r.status,
-    })
+  const match = /^\/(site|reviews)\/([^/]+)$/.exec(path)
+  if (!match || !Object.hasOwn(demo.sites, match[2])) throw new Error('Unknown demo record.')
+  const [, resource, key] = match
+  if (resource === 'site') {
+    if (body) throw new Error('The example data are read-only.')
+    return demo.sites[key]
   }
-  return r.json()
+  const history = scratch.get(key) || []
+  if (!body) return history
+  const event = { ...body, key, revision: history.length + 1, updated: new Date().toISOString() }
+  scratch.set(key, [event, ...history])
+  return event
 }
 function options(values, active) {
   return values

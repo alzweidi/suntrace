@@ -151,14 +151,6 @@ header {
   color: var(--muted);
   gap: 6px;
 }
-#mask {
-  border-color: transparent;
-  box-shadow: none;
-}
-#mask[aria-pressed='true'] {
-  background: #eaf3ff;
-  color: var(--accent);
-}
 #hero {
   background: white url(field.svg) no-repeat right center;
   background-size: auto 100%;
@@ -1059,9 +1051,6 @@ code {
   }
   .tools .btn {
     padding: 0 9px;
-  }
-  #mask span {
-    display: none;
   }
   #hero {
     background-position: right bottom;

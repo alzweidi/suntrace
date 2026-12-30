@@ -32,3 +32,31 @@ test('review filters include 5 and 9 years, omit 4 and 10 and ages unknown', () 
   assert.equal(match({ ...record, peerCount: 5 }, f, 'open', ''), false)
   assert.ok(order({ gap: 0 }, { gap: null }, 'gap') < 0)
 })
+
+test('the offline reader never requests a server if the embedded study is missing', async (t) => {
+  const network = t.mock.method(globalThis, 'fetch', async () => {
+    throw new Error('unexpected network request')
+  })
+  const { request } = await import('../src/web/common.mjs')
+  await assert.rejects(request('/report.json'), /offline/i)
+  assert.equal(network.mock.callCount(), 0)
+})
+
+test('only a known fictional site can receive a review', async () => {
+  const key = 'US-DEMO-01'
+  globalThis.suntraceDemo = { sites: { [key]: { key } } }
+  try {
+    const { request } = await import('../src/web/common.mjs?fixtures')
+    const note = { status: 'investigating' }
+    await assert.rejects(request('/reviews/unknown', note))
+    await assert.rejects(request('/unknown/' + key, note))
+    await assert.rejects(request('/site/toString'))
+    assert.deepEqual(await request('/reviews.json'), {})
+    assert.equal((await request('/site/' + key)).key, key)
+    const saved = await request('/reviews/' + key, note)
+    assert.equal(saved.revision, 1)
+    assert.deepEqual(await request('/reviews/' + key), [saved])
+  } finally {
+    delete globalThis.suntraceDemo
+  }
+})

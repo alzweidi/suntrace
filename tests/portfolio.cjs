@@ -73,6 +73,55 @@ async function inspectSites(page) {
   return result
 }
 
+async function checkNavigation(page) {
+  const expectView = async (view) => {
+    await page.waitForSelector(`#to-${view}[aria-current="page"]`)
+    assert.equal(await page.locator('.view-tabs [aria-current="page"]').count(), 1)
+    assert.ok(await page.locator('#' + view).isVisible())
+  }
+  await page.goto(url + '#study')
+  await expectView('study')
+  await page.click('#back-example')
+  await expectView('investigation')
+  assert.equal(await page.evaluate(() => location.hash), '#investigation')
+  await page.reload()
+  await expectView('investigation')
+  await page.click('#site-map')
+  await expectView('map')
+  assert.equal(await page.evaluate(() => location.hash), '#map')
+  await page.click('#to-map')
+  await page.click('#method')
+  await page.evaluate(() => history.back())
+  await expectView('investigation')
+  assert.equal(await page.locator('dialog').isVisible(), false)
+  await page.evaluate(() => history.forward())
+  await expectView('map')
+
+  // a link copied from the private viewer must not disable the offline map.
+  await page.goto(url + '#masked')
+  await page.click('#to-map')
+  await page.waitForSelector('#map-search')
+  assert.equal(await page.locator('#mask').isVisible(), false)
+  assert.doesNotMatch(await page.innerText('#map'), /Show names/)
+  for (const view of ['queue', 'finance', 'validation', 'study', 'map', 'investigation']) {
+    await page.goto(url + '#' + view)
+    await expectView(view)
+    await page.reload()
+    await expectView(view)
+  }
+  await page.click('#to-queue')
+  await page.fill('#search', 'UK-DEMO-01')
+  await page.click('[data-key="UK-DEMO-01"]')
+  await expectView('investigation')
+  assert.equal(await page.evaluate(() => location.hash), '#investigation')
+  assert.match(await page.innerText('#pick'), /UK-DEMO-01/)
+  await page.evaluate(() => history.back())
+  await expectView('queue')
+  await page.evaluate(() => history.forward())
+  await expectView('investigation')
+  assert.match(await page.innerText('#pick'), /UK-DEMO-01/)
+}
+
 async function run(engine) {
   const browser = await engine.launch()
   try {
@@ -114,6 +163,18 @@ async function run(engine) {
       }),
       'Expected embedded typeface, sprite, logo and landscape',
     )
+    await page.click('#method')
+    const example = await page.innerText('dialog')
+    assert.match(example, /fictional/i)
+    assert.doesNotMatch(example, /December 2026 snapshot|selected after screening/i)
+    await page.click('#close')
+    await page.click('#to-study')
+    await page.click('#method')
+    const study = await page.innerText('dialog')
+    assert.match(study, /2025 mounting type/)
+    assert.match(study, /historical capacity/)
+    await page.click('#close')
+    await page.click('#to-investigation')
     await checkLayout(page, 'investigation')
     await page.click('#site-map')
     await page.click('#map-peers')
@@ -179,6 +240,8 @@ async function run(engine) {
     await page.click('#sources')
     assert.match(await page.innerText('dialog'), /fictional/i)
     assert.deepEqual(await page.evaluate(() => window.fetches), [])
+    await page.click('#close')
+    await checkNavigation(page)
     assert.deepEqual(errors, [])
     console.log(engine.name(), summary, 'offline checks passed')
   } finally {

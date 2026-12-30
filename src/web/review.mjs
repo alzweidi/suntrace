@@ -1,4 +1,4 @@
-import { $, esc, icon, options, statusLabel, demo, request } from './common.mjs'
+import { $, esc, icon, options, statusLabel, request } from './common.mjs'
 const checkNames = {
   identity: 'Site identity',
   meter: 'Meter boundary',
@@ -43,8 +43,8 @@ async function review(site, root, refresh) {
     return
   }
   if (!root.isConnected) return
-  let item = drafts.get(key) ?? rows[0] ?? { checks: [], revision: 0, status: 'investigating' }
-  root.innerHTML = `<div class="callout">${icon('lock-keyhole')}<div>${demo ? 'Demo reviews last until this page reloads.' : 'Private notes stay on this Mac. Saving adds a revision and preserves earlier decisions.'}</div></div>
+  const item = drafts.get(key) ?? rows[0] ?? { checks: [], revision: 0, status: 'investigating' }
+  root.innerHTML = `<div class="callout">${icon('lock-keyhole')}<div>Demo reviews last until this page reloads.</div></div>
  <form id="review-form">
    <div class="review-start"><label>Review status<select id="review-status" name="status">${options(Object.entries(statusLabel), item.status)}</select></label>
    <label>Reviewer <span>(optional)</span><input type="text" name="reviewer" maxlength="100" value="${esc(item.reviewer)}"></label></div>
@@ -100,28 +100,8 @@ async function review(site, root, refresh) {
       root.querySelector('button').onclick = () => review(site, root, refresh)
       $('dialog').scrollTop = 0
       root.querySelector('button').focus({ preventScroll: true })
-    } catch (error) {
-      alert.textContent = error.status
-        ? error.message
-        : 'Save failed. Your draft is still in this tab. Check the local server and try again.'
-      if (error.status === 409) {
-        const latest = await request(url).catch(() => null)
-        if (latest?.length) {
-          const use = document.createElement('button')
-          use.type = 'button'
-          use.className = 'link'
-          use.textContent = 'Use my draft after reviewing the latest entry'
-          alert.append(document.createElement('br'), use)
-          root.querySelector('#history').innerHTML = revisions(latest)
-          root.querySelector('#history details').open = true
-          use.onclick = () => {
-            rows = latest
-            item = latest[0]
-            drafts.set(key, collect())
-            alert.textContent = 'Your draft is ready to save as a new revision.'
-          }
-        }
-      }
+    } catch {
+      alert.textContent = 'Could not save this review. Your draft is still in this tab.'
     } finally {
       form.inert = false
       button.disabled = false

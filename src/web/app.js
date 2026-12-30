@@ -11,7 +11,6 @@ import {
   reasonText,
   statusLabel,
   getStatus,
-  demo,
   downloadCSV,
 } from './common.mjs'
 import { workspace } from './workspace.mjs'
@@ -25,26 +24,21 @@ const extras = { calendar: false, local: false }
 let data,
   site,
   desk,
-  current = 0,
-  masked = !demo && location.hash === '#masked'
+  current = 0
 const controls = () => ({
-  mode: site.pricing?.reference ? 'reference' : 'central',
+  mode: 'central',
   custom: '',
   share: 100,
 })
 const prices = Object.create(null)
 const uk = () => site.market === 'UK'
 const held = () => site.total?.flags.includes('nonpositive')
-const worked = () => !demo && current >= 0
 const title = (s) => esc(desk.title(s))
 const code = (s) => esc(desk.code(s))
 const basis = () =>
-  `${demo ? 'Simulated ' : ''}${uk() ? 'Ofgem REGO-certified output' : 'EIA net generation'}`
+  `Simulated ${uk() ? 'Ofgem REGO-certified output' : 'EIA net generation'}`
 const status = () => (site.total ? getStatus(site) : 'Excluded')
 const energy = (n) => fmt(n, Number.isInteger(n) ? 0 : 2)
-const checked = () => site.months.filter((m) => m.check?.match).length
-const matched = () => site.months.every((m) => m.check?.match)
-const hasSource = () => site.months.some((m) => m.check)
 const linked = (text, action) =>
   `<button class="link" data-open="${action}">${text}${icon('chevron-right', 15)}</button>`
 
@@ -59,10 +53,6 @@ function displaySite(s) {
   render()
 }
 function drawHeader() {
-  $('#mask').innerHTML =
-    `${icon(masked ? 'eye' : 'eye-off')}<span>${masked ? 'Show names' : 'Hide names'}</span>`
-  $('#mask').setAttribute('aria-label', masked ? 'Show names' : 'Hide names')
-  $('#mask').setAttribute('aria-pressed', masked)
   $('#identity').innerHTML = `
     <div class="site-meta">
       <div class="picker">
@@ -80,11 +70,11 @@ function drawHeader() {
       <button id="browse-all">${icon('search')}Browse all sites${icon('arrow-right', 16)}</button></div>
       </div>
       <span class="badge ${site.priority ? '' : held() || (site.flags?.length && site.signal) ? 'hold' : 'neutral'}">${status()}</span>
-      ${masked ? '' : `<button id="site-map" aria-label="View on map">${icon('map', 16)}<span>View on map</span></button>`}
+      <button id="site-map" aria-label="View on map">${icon('map', 16)}<span>View on map</span></button>
     </div>
     <h1>${title(site)}</h1>
     <div class="specs">
-      <span>${icon('map-pin')}${masked ? (uk() ? 'United Kingdom' : 'United States') : `${site.region === 'CA' ? 'California' : esc(site.region)}, ${site.market}`}</span>
+      <span>${icon('map-pin')}${esc(site.region)}, ${site.market}</span>
       <span>${icon('zap')}${site.capacity == null ? 'Capacity unknown' : `${site.capacity} MW ${uk() ? 'installed' : 'nameplate'}`}</span>
       <span>${icon('database')}${basis()}</span>
     </div>`
@@ -289,9 +279,7 @@ function chart() {
   })
 }
 function recordButton() {
-  return masked
-    ? ''
-    : `<button id="record" class="primary" data-open="record">${icon('notebook-pen', 16)}${actionLabel()}</button>`
+  return `<button id="record" class="primary" data-open="record">${icon('notebook-pen', 16)}${actionLabel()}</button>`
 }
 function insight() {
   const t = site.total
@@ -308,10 +296,6 @@ function insight() {
   }
   if (t.flags.length && t.signal)
     return 'The energy gap passes the initial screen. The second certificate scheme cannot corroborate it within the required tolerance.'
-  if (worked() && current === 0 && t.gap > 0) {
-    const spring = site.months[3].gap + site.months[4].gap
-    return `April and May account for ${fmt((100 * spring) / t.gap, 1)}% of the estimated gap.${site.previous ? ` The gap changed from ${pct(site.previous.pct)} in 2025 to ${pct(t.pct)} in 2026.` : ''}`
-  }
   if (t.gap <= 0)
     return `Output was ${t.gap === 0 ? 'in line with' : `${energy(Math.abs(Math.round(t.gap)))} MWh above`} the eight-month estimate. ${t.gap < 0 && site.months.every((m) => m.gap <= 0) ? 'All eight months met or exceeded the estimate.' : 'Months above estimate offset shortfalls elsewhere.'}`
   const peak = site.months.reduce((a, b) => (a.gap > b.gap ? a : b))
@@ -353,7 +337,7 @@ function findings() {
       ${checkRow('peers', 'network', 'Peer-adjusted gap', pct(site.local?.pct))}
       ${checkRow('temp', 'thermometer-sun', 'Temperature test', pct(t.tempPct))}
       ${uk() ? checkRow('cert', 'layers', 'RO vs REGO', pct(t.roDiff)) : ''}
-      ${checkRow('audit', 'file-check-2', 'Source checks', !hasSource() ? 'Unavailable' : `${checked()}/8 matched`, matched())}
+      ${checkRow('audit', 'file-check-2', 'Source checks', 'Unavailable')}
     </div>
     <div class="callout ${held() ? 'caution' : ''}">${icon(held() ? 'circle-alert' : 'info', 17)}
       <div>${nextCheck()}</div>
@@ -412,16 +396,11 @@ function valuation() {
       <button class="reset" id="reset">${icon('rotate-ccw', 14)}Reset</button></div>
     <div class="gross"><div>Hypothetical gross value · ${rates.currency}</div><output id="gross" aria-live="polite"></output></div>
     <label for="mode">Price per MWh</label>
-    <select id="mode">${['reference', 'low', 'central', 'high', 'custom']
-      .map((k, i) => {
-        if (i === 0 && !rates.reference) return ''
-        const amount =
-          i === 0
-            ? uk()
-              ? rates.reference[0].toFixed(2) + ' / £' + rates.reference.at(-1).toFixed(2)
-              : rates.reference[0].toFixed(2)
-            : rates.presets[i - 1]
-        return `<option value="${k}" ${p.mode === k ? 'selected' : ''}>${['Case reference', 'Low', 'Central', 'High', 'Custom price'][i]}${i === 4 ? '' : ` · ${uk() ? '£' : '$'}${amount}`}</option>`
+    <select id="mode">${['low', 'central', 'high', 'custom']
+      .map((mode, i) => {
+        const name = ['Low', 'Central', 'High', 'Custom price'][i]
+        const rate = mode === 'custom' ? '' : ` · ${uk() ? '£' : '$'}${rates.presets[i]}`
+        return `<option value="${mode}" ${p.mode === mode ? 'selected' : ''}>${name}${rate}</option>`
       })
       .join('')}</select>
     <div id="custom-wrap" hidden><label for="custom">Custom ${rates.currency}/MWh</label>
@@ -442,13 +421,9 @@ function updatePrice() {
   $('#custom-wrap').hidden = p.mode !== 'custom'
   $('#gross').textContent = result ? money(result.gross) : 'Enter a price'
   $('#price-source').textContent =
-    p.mode === 'reference'
-      ? uk()
-        ? `Portfolio hedges · ${money(result.rates[0], 2)} Jan–Mar, ${money(result.rates.at(-1), 2)} Apr–Aug. Site terms unknown.`
-        : 'GridInfo · Aug–Sep 2025 historical sale. The 2026 price is unknown.'
-      : p.mode === 'custom'
-        ? 'User assumption for all eight months.'
-        : 'Illustrative flat rate for all eight months.'
+    p.mode === 'custom'
+      ? 'User assumption for all eight months.'
+      : 'Illustrative flat rate for all eight months.'
   $('#share-label').textContent = p.share + '%'
   $('#quantity').textContent = result
     ? `${fmt(result.energy, 2)} MWh assumed saleable`
@@ -516,7 +491,7 @@ function exportEvidence() {
     'hypothetical_gross',
   ]
   const rows = site.months.map((m, i) => [
-    demo ? 'Fictional' : 'Private estimate',
+    'Fictional',
     desk.code(site),
     basis(),
     m.month,
@@ -570,17 +545,12 @@ function grid(headers, rows) {
 }
 const banner = (text) => `<div class="callout">${icon('info')}<div>${text}</div></div>`
 const calc = (text) => `<div class="calc">${text}</div>`
-const peerCode = (p, i) => (masked ? `Peer ${i + 1}` : p.key)
+const peerCode = (p) => p.key
 function monthBody(i) {
   const m = site.months[i],
-    past = m.history,
-    c = m.check
+    past = m.history
   const ratio = m.expected / m.ghi
-  const source = demo
-    ? 'Simulated observation and reporting dates for this example.'
-    : uk()
-      ? `${m.batches} usable REGO batch${m.batches === 1 ? '' : 'es'} · Last issued ${m.issue}. ${m.ro == null ? 'RO unavailable.' : `RO ${fmt(m.ro, 5)} MWh for comparison only.`}`
-      : `EIA-923 · September 2026 preliminary release. ${m.observed === 0 ? 'This zero is a reported reading.' : 'Output can be revised.'}`
+  const source = 'Simulated observation and reporting dates for this example.'
   return `<div class="row stepper"><button data-month="${(i + 7) % 8}">${icon('chevron-left')}${short((i + 7) % 8)}</button>
     <span>Month ${i + 1} of 8</span><button data-month="${(i + 1) % 8}">${short((i + 1) % 8)}${icon('chevron-right')}</button></div>
     <h3>${basis()}</h3>
@@ -599,7 +569,7 @@ function monthBody(i) {
     )}
     <p>GHI is monthly sunlight on a horizontal surface in kWh/m². The middle of the three MWh per GHI ratios gives the historical response.</p>
     ${calc(`Median ${fmt(ratio, 6)} × ${fmt(m.ghi, 4)} GHI<br><b>${fmt(m.expected, 5)} MWh sunlight estimate</b>`)}
-    <p>${demo ? 'Simulated weather' : 'NASA POWER'}${masked ? '' : ` · Cell ${esc(site.cell.replace('_', ', '))}`} · ${m.days} days · ${fmt(m.temp, 2)} °C. The monthly GHI already includes the day count.</p>
+    <p>Simulated weather · Cell ${esc(site.cell.replace('_', ', '))} · ${m.days} days · ${fmt(m.temp, 2)} °C. The monthly GHI already includes the day count.</p>
     <p>Calendar alone uses median MWh per day. ${fmt(m.calendar / m.days, 6)} × ${m.days} days = <b>${fmt(m.calendar, 2)} MWh</b>. Using the smallest and largest sunlight responses gives ${fmt(m.low, 2)} to ${fmt(m.high, 2)} MWh. This range has no statistical confidence level.</p>
     ${
       uk()
@@ -608,31 +578,10 @@ function monthBody(i) {
       ['Output', 'Usable batches', 'Last issue'],
       past.map((h) => [h.month, h.batches, h.issue]),
     )}`
-        : demo
-          ? ''
-          : '<p>2023–2025 observations use monthly EIA-923 final releases.</p>'
+        : ''
     }
     <h3>Independent source check</h3>
-    ${
-      c
-        ? grid(
-            ['MWh', 'This run', 'Source check'],
-            [
-              ['Observed', energy(m.observed), fmt(c.observed)],
-              ['Sunlight', fmt(m.expected, 5), fmt(c.expected, 5)],
-            ],
-          ) +
-          banner(
-            !c.match && c.delta <= 0.01
-              ? 'Both values are within tolerance. The supplied source check did not pass.'
-              : `${c.match ? 'Match' : 'Mismatch'} · Maximum absolute difference ${fmt(c.delta, 7)} MWh. Tolerance 0.01 MWh.`,
-          )
-        : banner(
-            demo
-              ? 'Fictional data. No independent observations.'
-              : 'No independent raw reconstruction was supplied for this month.',
-          )
-    }
+    ${banner('Fictional data. No independent observations.')}
     ${linked('All source checks', 'audit')}
     <h3>Neighbour evidence</h3>
     ${
@@ -681,30 +630,7 @@ function reviewBody() {
     )}
     <p>Lowest history uses the least productive sunlight response from the three previous instances of each month. This sensitivity range cannot establish the true available output.</p>
     <h3>${held() ? 'Outage or reporting review' : 'What to verify next'}</h3>
-    ${
-      demo
-        ? '<p>For a real site, compare interval meters with operational records, dispatch limits and the reporting boundary.</p>'
-        : !worked()
-          ? uk()
-            ? `<p>Match certified months against settled exports and check the accreditation, planning phase, issue dates and meter boundary before attributing a gap.</p>${linked('Certificate evidence', 'cert')}`
-            : `<p>Compare revised filings with monthly meter totals. Check generator changes, maintenance and dispatch records for months below estimate.</p>${grid(
-                ['EIA year', 'MW', 'DC MW', 'Mounting'],
-                site.inventory.map((r) => [r.year, r.mw, r.dc_mw, r.technology]),
-              )}`
-          : uk()
-            ? `<p>Compare settled export readings, especially July, with certificate resubmissions, network limits and inverter availability. The planning candidate differs in postcode and the commissioning dates conflict. Confirm the project phase and meter boundary first.</p>
-      <p>The location uses a postcode. Installed capacity is a register snapshot. Neither establishes an unchanged boundary. The snapshot has no site-level network events.</p>${linked('Certificate evidence', 'cert')}`
-            : `<p>${
-                held()
-                  ? 'Check the April drop and May–August zeros against revised EIA data, interval meters, outages and export instructions. Output above the estimate in February and March offsets some of the gap.'
-                  : 'Start with April and May. Compare interval meters with dispatch targets, export limits and plant availability. Portfolio curtailment is a plausible explanation, but only matched records can demonstrate a site instruction.'
-              }</p>
-      ${grid(
-        ['EIA year', 'MW', 'DC MW', 'Mounting'],
-        site.inventory.map((r) => [r.year, r.mw, r.dc_mw, r.technology]),
-      )}
-      <p>Annual capacity is stable in these records. The September 2026 inventory does not resolve tracker changes within the year.</p>`
-    }
+    <p>For a real site, compare interval meters with operational records, dispatch limits and the reporting boundary.</p>
     ${banner('Model error, dispatch limits, reporting revisions and planned downtime can all create gaps. No cause or realised loss has been verified.')}
     ${linked('Decision rules', 'screen')}`
 }
@@ -759,7 +685,7 @@ function certBody() {
         ? `${outside.join(' and ')} ${outside.length === 1 ? 'differs' : 'differ'} by more than 5%.`
         : ''
   const missing = '<span class="sr-only">Unavailable</span>—'
-  return `<p>${demo ? 'These certificate records are simulated.' : 'Only usable single-month REGO batches count toward observed output.'} The last issue date can fall after the output month. Both schemes are shown in MWh. Difference measures RO relative to REGO.</p>
+  return `<p>These certificate records are simulated. The last issue date can fall after the output month. Both schemes are shown in MWh. Difference measures RO relative to REGO.</p>
     ${grid(
       ['2026', 'Last issue', 'REGO', 'RO', 'Diff.'],
       site.months.map((m, i) => {
@@ -775,47 +701,18 @@ function certBody() {
     )}
     <p>${note} The 5% pricing rule compares the <b>eight-month totals</b> and requires all eight RO readings.</p>
     ${site.total.ro == null ? banner('Incomplete RO coverage. No pricing.') : calc(`(${fmt(site.total.ro, 2)} RO ÷ ${energy(site.total.observed)} REGO − 1) × 100<br><b>${pct(site.total.roDiff)} difference</b>`)}
-    <p>RO${masked || !site.roKey ? '' : ` (${site.roKey})`} is a cross-check only. The two schemes can share readings. Adding their MWh would double count energy. Agreement cannot verify the physical meter.</p>
-    ${demo ? '' : '<p>The batch audit excludes revoked and refused records and holds unresolved batches. Some partial range overlaps may remain undetected.</p>'}`
+    <p>RO${!site.roKey ? '' : ` (${site.roKey})`} is a cross-check only. The two schemes can share readings. Adding their MWh would double count energy. Agreement cannot verify the physical meter.</p>`
 }
 function auditBody() {
-  if (demo)
-    return banner(
-      'All measurements in this example are fictional. For a real site, recount the original records separately and compare each estimate and observation to within 0.01 MWh.',
-    )
-  const failed = site.months.flatMap((m, i) => (m.check && !m.check.match ? [names[i]] : []))
-  return `<p>${hasSource() ? `The independent preparation script ${uk() ? 'recounted Ofgem REGO batches' : 'read EIA workbook cells directly'} and recalculated expectations with NASA POWER. A match requires a successful source check and agreement within 0.01 MWh for both observed and expected energy.` : 'The supplied source-check file has no rows for this site. The monthly estimates use the same prepared inputs and rules as the two checked cases.'}</p>
-    ${
-      hasSource()
-        ? grid(
-            ['Month', 'Raw MWh', 'Check est.', 'Max diff.'],
-            site.months.map((m, i) => [
-              short(i),
-              fmt(m.check?.observed),
-              fmt(m.check?.expected, 5),
-              fmt(m.check?.delta, 7),
-            ]),
-          )
-        : ''
-    }
-    ${failed.length ? banner(`The source check did not pass for ${failed.join(', ')}. Inspect the monthly evidence before using the estimate.`) : banner('Agreement checks transcription and arithmetic. A model estimate still needs independent evidence of what the site could have produced.')}
-    <h3>Reproduce locally</h3>
-    ${worked() ? '<p>With the full snapshot, run <code>python3 -B -m src.recount</code> to recalculate all three examples from the original files. This separate check includes the site with four zero months.</p>' : ''}
-    <p>Join <code>data/prepared/site_months.csv</code> by key and month. Compare the estimates with <code>checks/baseline_months_2026.csv</code> and any supplied source checks in <code>checks/case_source_check.csv</code>. Run <code>python3 -B -m unittest discover -s tests</code> in the project folder.</p>`
+  return banner(
+    'These measurements are fictional. For a real site, recount the original records separately and compare each estimate and observation to within 0.01 MWh.',
+  )
 }
 function priceBody() {
   const p = prices[site.key],
     result = scenario(site, p.mode, p.custom, p.share)
   if (!result) return '<p>Enter a price to see this calculation.</p>'
-  return `<p>${
-    p.mode === 'reference'
-      ? uk()
-        ? 'March 2026 fund disclosure via The AIC, recorded in the private case price inputs. Portfolio hedge averages for FY 2025/26 apply to January–March and FY 2026/27 to April–August. Coverage was partial and site terms are unknown.'
-        : 'GridInfo’s display of historical FERC energy sales · August and September 2025. The 2026 settlement price, curtailment compensation and marginal terms remain unverified.'
-      : p.mode === 'custom'
-        ? 'Your flat rate applies to every month.'
-        : 'Illustrative flat rate. These round assumptions have no contract basis.'
-  }</p>
+  return `<p>${p.mode === 'custom' ? 'Your flat rate applies to every month.' : 'The example uses a flat rate. Actual contract terms may differ.'}</p>
     ${grid(
       ['2026', 'Gap MWh', 'Per MWh', 'Full gross'],
       site.months.map((m, i) => [
@@ -826,7 +723,7 @@ function priceBody() {
       ]),
     )}
     ${calc(`${money(result.full, 2)} × ${p.share}% = <b>${money(result.gross, 2)}</b>`)}
-    <p>Case references price each signed monthly gap. Flat scenarios price the net period gap floored at zero. Calculations use unrounded energy. No currency conversion or annualisation.</p>
+    <p>The flat price applies to the net gap over the whole period, floored at zero. Calculations use unrounded energy. No currency conversion or annualisation.</p>
     ${banner('Gross value excludes compensation, operating costs, subsidies, credits and penalties. Interval prices can be negative. Verify dispatch, meter boundaries, contract terms and costs before estimating any actual loss.')}`
 }
 function methodBody() {
@@ -835,10 +732,13 @@ function methodBody() {
     <h3>How the screen works</h3>
     <p>Estimate each month from sunlight and the median output per unit of sunlight in the same month over the previous three years. An initial signal requires a gap of at least 20% overall and at least six months 15% short.</p>
     <p>Require positive readings, UK certificate agreement where relevant, and a gap of at least 20% after a temperature adjustment. Apply each local check separately, with the same 20% threshold.</p>
-    <h3>What counts as a neighbour?</h3><p>Choose up to twelve nearest eligible sites over 0.5 km away within each radius. Match US sites on balancing authority and mounting type, UK sites on constituent nation. Distance only removes those matching rules. Scale expected output by the monthly median of the neighbours’ observed-to-expected ratios.</p>
+    <h3>What counts as a neighbour?</h3><p>Choose up to twelve nearest eligible sites over 0.5 km away within each radius. Match US sites on balancing authority and 2025 mounting type, UK sites on constituent nation. The 2026 US inventory does not report the mounting type. The UK register cannot confirm historical capacity stability. Distance only removes those matching rules. Scale expected output by the monthly median of the neighbours’ observed-to-expected ratios.</p>
     <p>If one test fails, the case cannot pass. If a test is unavailable and no test fails, the case remains unresolved. The full comparison gives each unresolved case a fail, then a pass, to show the limits.</p>${linked('Sources & limitations', 'sources')}`
   const cohort = Object.values(data.current)
-  return `${demo ? banner('All results below use fictional records.') : ''}<p>From ${fmt(cohort.reduce((n, r) => n + r.sites, 0))} eligible reporting sites, ${cohort.reduce((n, r) => n + r.signals, 0)} passed the persistence screen and ${data.priority} remained priorities. These cases were selected after screening. The 2026 cases have already been inspected. A blind test requires a fresh period.</p>
+  const total = cohort.reduce((sum, row) => sum + row.sites, 0)
+  const signals = cohort.reduce((sum, row) => sum + row.signals, 0)
+  return `${banner('These examples use fictional records. Choose Study for the real results.')}
+    <p>Of ${fmt(total)} eligible examples, ${signals} passed the initial screen and ${data.priority} qualified for priority review. The examples include a reported zero, a missing observation and incomplete certificate coverage so you can see how each affects the decision.</p>
     <h3>Season and sunlight</h3><p>Compare each month with the same month in the three preceding years. For 2026 use 2023–2025. Each baseline reading must be positive. All 32 readings and sunlight values must be present.</p>
     ${calc('Calendar = days × median(prior MWh / days)<br>Sunlight = GHI × median(prior MWh / GHI)')}
     <p>GHI is horizontal solar energy in kWh/m² for the month, including leap days. It approximates light at the panels. Coarse weather cells can miss local clouds, snow and orientation. A site’s own history can hide long-standing problems.</p>
@@ -857,7 +757,7 @@ function methodBody() {
         ]),
       ),
     )}
-    <p>Weighted absolute percentage error divides the sum of absolute site-period errors by total observed MWh. The 2025 reconstruction used 2022–2024 histories and the December 2026 snapshot. Revised data and survivorship can bias this test.</p>
+    <p>Weighted absolute percentage error divides the sum of absolute site-period errors by total observed MWh. The 2025 example uses fictional readings from 2022–2024. These errors illustrate the calculation and cannot establish predictive accuracy.</p>
     ${banner('The energy model has no calibrated confidence interval. Neither a fault nor a cash loss can be inferred from these estimates alone.')}
     ${linked('Sources & limitations', 'sources')}`
 }
@@ -867,18 +767,10 @@ function sourcesBody() {
   <p>The UK and US use different reporting boundaries and matching rules. Neither comparison estimates national fault rates. The two years overlap and later publications can change past results.</p>
   <p>The research folder includes the working paper, disclosed totals and verification code. Site-level records are private. The map, queue, finance and worked examples use separate fictional inputs.</p>
   <p>Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026.</p>`
-  if (demo)
-    return (
-      '<p>All site-level examples, weather, peers, certificate dates and rates are fictional. The Study tab separately presents aggregate findings from real records. The illustration depicts a generic solar array.</p><p>Run the bundled tests to reproduce the scenarios from the generated inputs in src/demo.py. These results do not measure real-world model accuracy.</p>' +
-      banner('This demonstration runs offline. Reloading clears your review log.')
-    )
-  return `<p>Snapshot collected 19 December 2026. The local manifest records source URLs and file digests. The header shows an illustration of a solar array. This single vintage cannot establish when readings first became available or how much they changed.</p>
-    <h3>United States</h3><p>US Energy Information Administration · EIA-923 net solar generation, final through 2025 and preliminary in the September 2026 release. EIA-860 and 860M inventories screen for operating history, fixed capacity, mixed equipment and storage.</p>
-    <h3>United Kingdom</h3><p>Ofgem Renewable Electricity Register · REGO electricity by output month. RO is corroboration only. Accredited boundaries can differ from whole farms. Postcodes and DESNZ planning points are approximations. The Renewable Energy Foundation index is context only.</p>
-    <h3>Weather</h3><p>NASA POWER Project · SYN1DEG and MERRA-2. Daily mean irradiation × calendar days gives monthly GHI. September 2026 sunlight was missing in ${data.septemberMissing} cells, so both markets stop in August.</p>
-    <h3>Commercial inputs</h3><p>GridInfo historical FERC sale display and a portfolio hedge disclosure via The AIC. The EIA wholesale and ONS imbalance series do not set site prices. See the private case_rate_inputs.csv and scenario_rates.csv files for the reference periods and generic assumptions.</p>
-    <p>Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026.</p>
-    ${banner('Local use only. Hiding names masks labels on screen. Figures and source details could still identify a site. Data rights require review before sharing.')}`
+  return (
+    '<p>All site-level examples, weather, peers, certificate dates and rates are fictional. The Study tab presents aggregate findings from real records. The illustration depicts a generic solar array.</p><p>Run the bundled tests to reproduce the scenarios from the generated inputs in src/demo.py.</p>' +
+    banner('This demonstration runs offline. Reloading clears your review log.')
+  )
 }
 const trail = []
 function openDetail(kind, i, restore = null) {
@@ -919,7 +811,7 @@ function openDetail(kind, i, restore = null) {
       openDetail(previous.kind, previous.i, previous)
     }
   $('#close').onclick = () => modal.close()
-  if (kind === 'record' && !masked)
+  if (kind === 'record')
     review(site, $('#review-pane'), (entry) => {
       desk.record(entry)
       if ($('#record')) $('#record').innerHTML = icon('notebook-pen', 16) + actionLabel()
@@ -960,16 +852,10 @@ async function boot() {
     data = await request('/report.json')
     desk = workspace({
       featured: data.sites,
-      masked: () => masked,
       setSite: displaySite,
-      maskChanged: (value) => {
-        masked = value
-        render()
-      },
     })
     displaySite(data.sites[0])
-    if (['#map', '#study', '#finance', '#validation'].includes(location.hash))
-      await desk.visit(location.hash.slice(1))
+    if (location.hash) await desk.followLink()
     new ResizeObserver(chart).observe($('#report'))
     await desk
       .refreshLog()
@@ -980,7 +866,7 @@ async function boot() {
   } catch (e) {
     console.error(e)
     $('#report').innerHTML =
-      '<div class="unavailable card">The local report could not load. Check the snapshot and restart the app. <button class="link">Reload</button></div>'
+      '<div class="unavailable card">Open the complete offline file, Suntrace.html, to load the report. <button class="link">Reload</button></div>'
     $('#report button').onclick = () => location.reload()
   }
 }
